@@ -1,0 +1,15 @@
+# Python 3.13 (Windows ARM64). Pinned to the versions installed and tested on 2026-12-16.
+# lightgbm is not listed: no Windows ARM64 wheel available.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+imbalanced-learn==0.14.2
+xgboost==3.4.1
+matplotlib==3.11.2
+seaborn==0.13.2
+duckdb==2.0.1
+pyyaml==6.0.5
+ipykernel==7.4.0
+nbformat==5.11.1
+nbconvert==7.17.2
+pytest==9.2.0
