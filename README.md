@@ -1,0 +1,76 @@
+# Customer Purchase Prediction: who should we act on?
+
+Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
+
+> Status: **in progress** (Stage 0 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+
+## Business question
+
+I am the analyst for an online shop. The team has a limited budget for interventions such as a retargeting ad, a discount code or a chat prompt. Each one costs money, so we cannot act on every visitor. The questions are:
+
+1. **Which sessions are most likely to convert?**
+2. **What signals a purchase?**
+3. **Who should the team act on** so that the expected value of the extra sales is higher than the cost of the interventions?
+
+The cost figures in [config.yaml](config.yaml) (EUR 5 per intervention, EUR 50 per conversion, uplift rate 1.0) are **my placeholder assumptions, not real shop data**. The results are tested against a range of values for each.
+
+## Method
+
+The project follows **CRISP-DM**: business understanding (this README and the notebook introduction), data understanding, data preparation, modelling, evaluation, and deployment.
+
+| Stage | Content |
+|---|---|
+| 0 | Setup: environment, structure, config |
+| 1 | Data understanding, plus DuckDB funnel queries in `sql/` |
+| 2 | Data preparation: split, pipeline, leakage review, class imbalance |
+| 3 | Modelling: logistic regression, random forest, gradient boosting |
+| 4 | Evaluation on the test set, cost-based threshold, sensitivity |
+| 5 | Explainability |
+| 6 | Optional: segmentation |
+| 7 | Wrap-up: deployment notes, tests, slides |
+
+## Data
+
+**Online Shoppers Purchasing Intention Dataset** (Sakar et al., 2018): 12,330 sessions, 17 features, and the target `Revenue` (TRUE when the session ended in a purchase). Each row is one session from a one-year period.
+
+The raw data is **not committed** to this repository. To get it:
+
+1. Download the CSV from Kaggle (search "Online Shoppers Intention") or from the original source at the UCI Machine Learning Repository: <https://archive.ics.uci.edu/dataset/468/online+shoppers+purchasing+intention+dataset>
+2. Save it as `data/raw/online_shoppers_intention.csv` (create the `data/raw/` folder if needed).
+
+## Reproduce
+
+Tested on Windows 11 ARM64 with Python 3.13.
+
+```powershell
+git clone <repo-url>
+cd purchase-prediction
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+The random seed, data split and all cost assumptions are set once in [config.yaml](config.yaml) and loaded with `src/config.py`.
+
+## Repository structure
+
+```
+config.yaml          seed, split, cost assumptions
+requirements.txt     pinned dependencies
+data/raw/            raw CSV (not committed)
+notebooks/           analysis notebooks
+src/                 reusable functions
+sql/                 DuckDB funnel queries
+reports/figures/     saved charts
+tests/               pytest tests
+docs/PROJECT_LOG.md  stage-by-stage project log
+```
+
+## Results, limitations, deployment
+
+Coming in later stages.
+
+## Timeline
+
+- Deadline: 29 January 2027 (my own target: before 31 December 2026)
+- Submission format: **TBD**
