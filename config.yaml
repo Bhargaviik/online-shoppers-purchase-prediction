@@ -1,0 +1,29 @@
+# Single source of truth for seed, split and business assumptions.
+# Values marked ASSUMPTION are my placeholders, NOT real shop data.
+
+random_seed: 42
+
+data:
+  raw_path: data/raw/online_shoppers_intention.csv
+  target: Revenue
+
+split:            # stratified on the target
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+
+business:
+  currency: EUR
+  cost_per_intervention: 5     # ASSUMPTION: cost of one retargeting ad / discount / chat prompt
+  value_per_conversion: 50     # ASSUMPTION: value of one converted session
+  uplift_rate: 1.0             # ASSUMPTION: share of targeted buyers whose purchase is caused by the intervention
+                               # 1.0 keeps the main result plain; varied only in the sensitivity analysis
+
+sensitivity:      # ranges used only in the Stage 4 sensitivity analysis
+  cost_per_intervention: [1, 2.5, 5, 10, 15]       # ASSUMPTION
+  value_per_conversion: [20, 35, 50, 75, 100]      # ASSUMPTION
+  uplift_rate: [1.0, 0.5, 0.25, 0.1]               # ASSUMPTION, illustrative values only
+
+paths:
+  figures: reports/figures
+  sql: sql
