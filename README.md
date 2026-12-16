@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stage 0 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 and 1 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -51,6 +51,12 @@ pip install -r requirements.txt
 ```
 
 The random seed, data split and all cost assumptions are set once in [config.yaml](config.yaml) and loaded with `src/config.py`.
+
+Run the notebooks in order from VS Code (kernel: `.venv`), or from the command line:
+
+```powershell
+python -m jupyter nbconvert --to notebook --execute --inplace notebooks\01_data_understanding.ipynb
+```
 
 ## Repository structure
 
