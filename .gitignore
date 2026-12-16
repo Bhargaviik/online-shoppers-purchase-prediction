@@ -1,0 +1,20 @@
+# Raw data is never committed (see README for download steps)
+data/raw/
+data/processed/
+
+# Environment and secrets
+.venv/
+.env
+*.env
+secrets*
+*.key
+
+# Python / Jupyter / test caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# OS files
+Thumbs.db
+.DS_Store
