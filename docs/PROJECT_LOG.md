@@ -734,3 +734,134 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - A quick check script failed with an IndexError, because the partial dependence grids have fewer than 30 points after duplicates are removed (zero-inflated features). It was a console check only, re-run printing the whole grids; the notebook was not affected.
   - The run time of the set-B permutation step varied (79.0 s vs 47.2 s) with machine load; results identical.
 - Next step: Stage 6, optional k-means segmentation (approved). It starts only after "continue".
+
+### Stage 6: Segmentation (k-means), 2026-12-17
+- What I did:
+  - **Clustering (training set only).** Fitted a scaler and k-means on the training set; validation sessions were assigned with the fitted objects. The test split is discarded unread.
+  - **Inputs (8 behaviour columns from set B):** Administrative, Informational, ProductRelated and their 3 durations (log1p, then standardised), plus BounceRates and ExitRates (standardised).
+  - **Not inputs:**
+    - Revenue and PageValues.
+    - VisitorType, Month, TrafficType, Weekend and SpecialDay, used only to profile the segments.
+  - **Choosing k (2 to 8, training):** inertia (elbow plot), silhouette score, smallest segment share, and stability. For stability, every k was fitted with 5 seeds (42, 1, 2, 3, 4) and every pair of fits compared with the adjusted Rand index (10 pairs).
+  - **Check:** refitted the chosen k with SpecialDay as an extra input and compared it with the main segments (ARI).
+  - Named the segments in marketing language from the behaviour profile only, before looking at conversion.
+  - **Profile table per segment:**
+    - size and conversion with 95% Wilson intervals, training and validation;
+    - median engagement;
+    - shares of visitor types, months, traffic types, weekend and special days.
+  - **Main model per segment (validation only).** The set-B random forest with its sigmoid calibrator was evaluated within each segment at the frozen Stage 4 threshold 0.080:
+    - conversion rate;
+    - precision in the segment's top 10%;
+    - calibration (mean calibrated P against actual buyer share);
+    - realised and model-expected profit with the config placeholders, against contacting the whole segment.
+
+    Segments with fewer than 30 validation buyers are flagged unreliable.
+  - Wrote a business action per segment as a hypothesis with an A/B-test design. It is stated in the notebook, README and this log that segments are descriptive groupings and associations, not causes.
+  - Added `src/segments.py` and `tests/test_segments.py` (6 tests), plus segment styles in `src/plotting.py`. All 29 tests pass.
+  - The notebook ran twice (the second time with names, text and figure fixes); the results were identical (largest difference 8.7e-19). Run time about 25 s.
+- Why:
+  - Stage list: optional k-means segmentation, approved after Stage 5.
+  - Marketing teams act on groups, not single scores. The segments show which kinds of sessions exist and where the model adds value.
+  - Time-boxed: one method (k-means), one feature view, no extra algorithms.
+- Files created or changed:
+  - Code and config:
+    - `src/segments.py`, `tests/test_segments.py` (new).
+    - `src/plotting.py` (`SEGMENTS`, `segment_style`: pink, turquoise, light pink, light turquoise and dark turquoise, each with its own line style, marker and hatch).
+    - `config.yaml`, new `segmentation` section: k_range 2 to 8; n_init 10; stability_seeds [42, 1, 2, 3, 4]; silhouette_tolerance 0.03; min_segment_share 0.05; min_ari 0.90; min_buyers_reliable 30; segment names.
+  - Notebook: `notebooks/06_segmentation.ipynb` (new, 0.65 MB).
+  - Figures (all new):
+    - `reports/figures/31_kmeans_elbow_silhouette.png`
+    - `32_segment_behaviour_profile.png`
+    - `33_segment_mix.png`
+    - `34_segment_model_performance_validation.png`
+  - Tables (all new):
+    - `reports/tables/stage6_k_selection.csv`
+    - `stage6_segment_profiles.csv`
+    - `stage6_segment_mix_train.csv`
+    - `stage6_segment_model_validation.csv`
+  - Models: none changed, none saved (k-means refits in seconds). No large files.
+  - Documentation: `README.md` (status, run step, Stage 6 results), `CLAUDE.md` (status, Stage 7 pending item), `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - **SpecialDay (training):** non-zero in 10.36% of sessions, only in May and February.
+  - **k scan, training** (figure 31; scan plus stability in 9.7 s and 9.9 s in the two runs):
+
+    | k | Inertia | Silhouette | Smallest segment | Lowest ARI |
+    |---|---|---|---|---|
+    | 2 | 46,518.07 | 0.3220 | 49.78% | 0.9972 |
+    | 3 | 31,016.06 | 0.4371 | 6.81% | 0.9972 |
+    | **4** | **20,452.51** | **0.4114** | **6.25%** | **0.9997** |
+    | 5 | 17,301.95 | 0.3726 | 5.23% | 0.9993 |
+    | 6 | 15,428.63 | 0.3654 | 5.23% | 0.9940 |
+    | 7 | 13,608.82 | 0.3325 | 5.21% | 0.9980 |
+    | 8 | 12,415.82 | 0.3239 | 4.72% | 0.9903 |
+
+    - Inertia drops: 15,502.00 (into k = 3), 10,563.55 (into 4), 3,150.57 (into 5), 1,873.31, 1,819.81, 1,193.01.
+    - The elbow is at k = 4. **Chosen k = 4**: its silhouette 0.4114 is within 0.03 of the best (k = 3, 0.4371).
+  - **SpecialDay as an extra input:** ARI 0.9798 against the main segments; the share of special-day sessions per segment is 5.36% to 16.10%, so no special-day segment appears.
+  - **Segments** (training medians; figure 32):
+
+    | # | Name | Behaviour |
+    |---|---|---|
+    | 1 | One-page bouncers | 1 product page, 0 s, bounce and exit rate 0.200 |
+    | 2 | Quick browsers | 12 product pages, 363 s, 0 administrative or informational pages |
+    | 3 | Account-using shoppers | 25 product pages, 819 s, 3 administrative pages (82 s), 0 informational |
+    | 4 | Engaged researchers | 44 product pages, 1,671 s, 4 administrative pages, 2 informational pages (89 s); 100% read informational pages |
+
+  - **Profiles** (figures 33 and 34; Wilson 95% intervals in brackets):
+
+    | | 1 Bouncers | 2 Quick browsers | 3 Account-using | 4 Engaged researchers |
+    |---|---|---|---|---|
+    | Sessions train / validation | 534 / 130 | 3,523 / 756 | 2,948 / 600 | 1,538 / 345 |
+    | Share train / validation | 6.25% / 7.10% | 41.24% / 41.29% | 34.51% / 32.77% | 18.00% / 18.84% |
+    | Buyers train / validation | 3 / 0 | 379 / 77 | 598 / 125 | 356 / 84 |
+    | Conversion, train | 0.0056 (0.0019 to 0.0164) | 0.1076 (0.0978 to 0.1182) | 0.2028 (0.1887 to 0.2177) | 0.2315 (0.2111 to 0.2532) |
+    | Conversion, validation | 0.0000 (0 to 0.0287) | 0.1019 (0.0823 to 0.1255) | 0.2083 (0.1777 to 0.2426) | 0.2435 (0.2012 to 0.2914) |
+    | New visitors | 4.87% | 10.53% | 21.07% | 10.08% |
+    | Weekend | 17.42% | 21.91% | 24.12% | 27.63% |
+    | Special day > 0 | 16.10% | 14.79% | 6.11% | 6.37% |
+    | November | 21.72% | 22.85% | 24.76% | 28.54% |
+    | Top traffic type | 1 (30%) | 2 (26%) | 2 (36%) | 2 (44%) |
+
+    The bouncers' largest month is May (35%).
+  - **Main model per segment, validation** (figure 34):
+
+    | | 1 Bouncers | 2 Quick browsers | 3 Account-using | 4 Engaged researchers |
+    |---|---|---|---|---|
+    | Reliable (≥ 30 buyers) | no (0 buyers) | yes | yes | yes |
+    | Precision top 10% (sessions) | 0.0000 (13) | 0.3553 (76) | 0.3833 (60) | 0.5429 (35) |
+    | Lift top 10% | n/a | 3.49 | 1.84 | 2.23 |
+    | Mean calibrated P vs actual | 0.0053 vs 0 | 0.1055 vs 0.1019 | 0.2051 vs 0.2083 | 0.2482 vs 0.2435 |
+    | Contacted at 0.080 | 0.77% (1 session) | 41.40% | 85.67% | 91.88% |
+    | Buyers reached | n/a | 83.12% | 96.00% | 100% |
+    | Profit realised (EUR) | −5 | 1,635 | 3,430 | 2,615 |
+    | Profit model-expected (EUR) | 3.06 | 1,740.37 | 3,340.10 | 2,613.50 |
+    | Contact whole segment (EUR) | −650 | 70 | 3,250 | 2,475 |
+    | Advantage (EUR) | +645 | +1,565 | +180 | +140 |
+
+    - The segment profits add up to the Stage 4 validation total: EUR 7,675 against EUR 5,145 for contacting everybody (+EUR 2,530).
+    - Quick browsers produce 62% of the advantage.
+  - **Actions (hypotheses):**
+
+    | Segment | Hypothesis | Test |
+    |---|---|---|
+    | Bouncers | no intervention budget; a landing page that matches traffic types 1 and 3 lowers bounce | A/B landing page |
+    | Quick browsers | scored retargeting (P ≥ 0.080) raises conversion | randomised ad with a held-out control; measure uplift |
+    | Account-using shoppers | a low-cost nudge (cart reminder, guest checkout) earns more uplift per euro than a discount | three arms: discount, reminder, nothing |
+    | Engaged researchers | a chat prompt on informational pages raises conversion | A/B the chat prompt |
+
+- Decisions made and alternatives rejected:
+  - **Deviation from the brief: SpecialDay used for profiling, not as an input.** It is a calendar column (non-zero only in May and February, 0 in 89.64% of training sessions), not behaviour. Including it was checked: ARI 0.9798, no special-day segment. Rejected: including it as briefed, which would mix a date into a behaviour segmentation for almost no change.
+  - **The other categorical columns are profiling only** (as briefed). Rejected: one-hot dummies in k-means (distances between 0/1 dummies and scaled numbers are not meaningful) and k-prototypes (not in the course; time box).
+  - **Same transform as the modelling pipeline** (log1p + standardise counts and durations; standardise the rates). Rejected: raw values, where seconds would dominate the distance.
+  - **k rule:** the elbow if within 0.03 silhouette of the best, with every segment at least 5% and lowest ARI at least 0.90; otherwise the best silhouette. Written after an exploratory scan of inertia and silhouette on training data (no target involved). Rejected: k = 3 (best silhouette, but the elbow shows the 4th group still explains a large share of the spread); k ≥ 5 (small gains, segments near 5%).
+  - **Segments numbered by engagement** (mean of the 6 standardised page and time inputs), so the numbering does not depend on k-means' internal labels.
+  - **Names from behaviour only**, before conversion was looked at. The conversion rates are reported afterwards, as profiles.
+  - **Per-segment model results on validation only**, at the frozen Stage 4 threshold. Rejected: segment-specific thresholds, which would be chosen on the same validation data and overfit small segments (compare the Stage 5 finding on the sensitivity thresholds). Caveat noted: the threshold was chosen on validation, so absolute profits are slightly optimistic.
+  - **Reliability:** segments with fewer than 30 validation buyers are flagged and faded in figure 34 (segment 1). Wilson intervals instead of normal intervals, because they work with 0 buyers.
+  - **k-means not saved:** it refits in seconds from the config. If the Streamlit app needs segments, it can refit or save then.
+  - **CLAUDE.md pending item for Stage 7 (as asked):** the deployment section must recommend a minimum-profit margin, set in advance and confirmed by an A/B test, before acting on model scores.
+- Problems and how they were solved:
+  - Figure 34, first run: the legend swatches were faded because they copied the transparency of segment 1 (unreliable). Fixed with explicit legend handles. "lift nan" for segment 1 is now shown as "n/a".
+  - Figure 31: the silhouette label at k = 4 sat under the chosen-k ring. Labels moved above the points.
+  - A markdown cell referenced the config value with a broken f-string placeholder in the builder. Replaced with the literal value and its config key before the first run.
+- Next step: Stage 7, wrap-up (deployment section, README for recruiters, GA4 section, tests, slide outline, Stage 7a Streamlit app). It starts only after "continue" and the open decisions.

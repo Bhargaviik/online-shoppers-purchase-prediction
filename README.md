@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stages 0 to 5 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 to 6 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -26,7 +26,7 @@ The project follows **CRISP-DM**: business understanding (this README and the no
 | 3 | Modelling: logistic regression, random forest, gradient boosting; addendum: RBF SVM, LDA, PCA + logistic regression, and the final-model rule |
 | 4 | Evaluation on the test set, cost-based threshold, sensitivity |
 | 5 | Explainability: permutation importance, odds ratios, partial dependence (associations, not causes) |
-| 6 | Optional: segmentation |
+| 6 | Segmentation: k-means on session behaviour, model performance per segment |
 | 7 | Wrap-up: deployment notes, tests, slides |
 
 ## Data
@@ -61,6 +61,7 @@ python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreproces
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 notebooks\03b_modelling_addendum.ipynb   # about 12 minutes; one earlier run took about 41 because the RBF SVM search was slow
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\04_evaluation.ipynb   # about 2 minutes
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\05_explainability.ipynb   # about 2 to 3 minutes
+python -m jupyter nbconvert --to notebook --execute --inplace notebooks\06_segmentation.ipynb   # under 1 minute
 pytest
 ```
 
@@ -125,7 +126,20 @@ Details: `notebooks/04_evaluation.ipynb`, `reports/tables/stage4_*.csv`, figures
 - Single-feature importance understates correlated pairs (page counts and their durations, Spearman 0.88 to 0.95), so the pairs are also measured together.
 - The random forest's built-in importance favours continuous columns; permutation importance on validation data is used instead.
 
-Details: `notebooks/05_explainability.ipynb`, `reports/tables/stage5_*.csv`, figures 25 to 30. Deployment notes follow in Stage 7.
+Details: `notebooks/05_explainability.ipynb`, `reports/tables/stage5_*.csv`, figures 25 to 30.
+
+**Stage 6, segments (k-means on behaviour only, fitted on the training set).** Segments are **descriptive groupings and associations, not causes**; every action is a hypothesis for an A/B test. Conversion and model results below are from the validation set; money values are placeholders.
+
+| Segment | Share | Behaviour (median) | Conversion | Model vs "contact the whole segment" | Hypothesis to test |
+|---|---|---|---|---|---|
+| 1 One-page bouncers | 7% | 1 page, 0 s, exit rate 0.20 | 0.000 (0 buyers, unreliable) | skips them: +EUR 645 | no budget here; a better-matched landing page lowers bounce |
+| 2 Quick browsers | 41% | 12 product pages, 6 minutes | 0.102 | contacts 41%, reaches 83% of buyers: +EUR 1,565 | scored retargeting raises conversion |
+| 3 Account-using shoppers | 33% | 25 product pages, 14 minutes, account pages | 0.208 | contacts 86%: +EUR 180 | a cheap reminder beats a discount per euro |
+| 4 Engaged researchers | 19% | 44 product pages, 28 minutes, information pages | 0.244 | contacts 92%: +EUR 140 | a chat prompt on information pages raises conversion |
+
+The model is calibrated in every segment (gaps under 0.005). Most of its value comes from selecting among quick browsers.
+
+Details: `notebooks/06_segmentation.ipynb`, `reports/tables/stage6_*.csv`, figures 31 to 34. Deployment notes follow in Stage 7.
 
 ## Timeline
 
