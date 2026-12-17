@@ -51,4 +51,4 @@ def test_select_final_same_tier_uses_brier():
     out = select_final(scores([("A", "random_forest", 0.7242, 0.09), ("A", "xgboost", 0.7221, 0.08),
                                ("A", "logistic_regression", 0.6278, 0.10)]))
     assert out.loc[0, "final_model"] == "xgboost"
-    assert "lower Brier score than random_forest" in out.loc[0, "reason"]
+    assert "has a lower Brier score than random_forest" in out.loc[0, "reason"]

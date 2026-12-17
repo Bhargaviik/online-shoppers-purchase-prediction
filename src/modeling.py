@@ -109,10 +109,11 @@ def select_final(scores: pd.DataFrame, tol: float = 0.01) -> pd.DataFrame:
             if simpler.any():
                 parts.append(f"simpler than {', '.join(others.loc[simpler, 'model'])}")
             if (~simpler).any():
-                parts.append(f"lower Brier score than {', '.join(others.loc[~simpler, 'model'])}")
+                parts.append(f"has a lower Brier score than {', '.join(others.loc[~simpler, 'model'])}")
             lead = ("highest validation PR-AUC" if pick["model"] == top["model"]
                     else f"within {tol} of the highest PR-AUC ({top['model']} {top['pr_auc']:.4f})")
-            reason = f"{lead}; among models within {tol} it is " + " and ".join(parts)
+            reason = f"{lead}; among models within {tol} it " + " and ".join(
+                ("is " + p) if p.startswith("simpler") else p for p in parts)
         rows.append({"set": set_name, "final_model": pick["model"], "pr_auc": pick["pr_auc"],
                      "brier": pick["brier"], "best_pr_auc_model": top["model"],
                      "contenders_within_tol": ", ".join(contenders["model"]), "reason": reason})
