@@ -74,7 +74,15 @@ tests/               pytest tests
 docs/PROJECT_LOG.md  stage-by-stage project log
 ```
 
-## Results, limitations, deployment
+## Limitations
+
+- **Placeholder economics.** The cost per intervention (EUR 5), the value per conversion (EUR 50) and the uplift rate (1.0) are my assumptions, not real shop data. Stage 4 tests how sensitive the results are to each.
+- **Likely buyers may buy anyway (uplift).** The model predicts *who will buy*, not *who will buy because of the intervention*. Acting on high scorers can spend budget on people who would have converted without it. The default `uplift_rate` of 1.0 ignores this; the sensitivity analysis varies it with illustrative values. Measuring real uplift needs a controlled experiment (a randomised holdout group).
+- **End-of-session totals.** The page counts, durations and rates in feature sets A and B are totals at the end of the session. A live model scoring a visit in progress would only see partial counts, so offline scores for A and B are likely higher than what live scoring would achieve.
+- **PageValues leakage risk.** PageValues is credited from completed transactions and probably contains part of the outcome. It is excluded from the main feature set B and kept only in the reference set A.
+- **Data coverage.** One shop, one year, no January or April sessions, and category codes without labels (browser, region, traffic source).
+
+## Results and deployment
 
 Coming in later stages.
 
