@@ -110,3 +110,60 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - Standing rule from now on: push after every stage, never force push, and no merge into main or pull request before Stage 7.
 - Problems and how they were solved: The university email in the commit metadata was found before the first push and replaced (above). No other problems.
 - Next step: Stage 2, data preparation.
+
+### Stage 2: Data preparation, 2026-12-17
+- What I did:
+  - Dropped exact duplicates **before** the split and renamed "June" to "Jun" (`src/features.py: clean`).
+  - Wrote a leakage review of every column, separating what is documented from my own judgement (notebook section 2.2).
+  - Defined three feature sets (A all, B without PageValues, C session-start only) and tied each one to a moment during the visit.
+  - Made the stratified 70/15/15 split with seed 42 from `config.yaml` (`make_splits`).
+  - Built scikit-learn/imbalanced-learn pipelines (`build_pipeline`): numeric transform, rare-category grouping, optional SMOTENC, one-hot encoding, model.
+  - Compared three ways of handling class imbalance (none, class weights, SMOTENC) with stratified 5-fold cross-validation on the **training set only**, for logistic regression and a default random forest, on all three feature sets (90 pipeline fits).
+  - Added metric functions (`src/evaluation.py`) and 4 pytest tests (`tests/test_features.py`). All 4 pass.
+  - Built `notebooks/02_data_preparation.ipynb` and ran it top to bottom (about 1.5 minutes) without errors or warnings.
+- Why:
+  - CRISP-DM data preparation: make the data model-ready without leaking information from validation or test rows, and decide which features are usable at the moment the shop wants to act.
+  - Dropping duplicates before the split stops identical rows from landing in both training and test data.
+- Files created or changed: `src/features.py` (new), `src/evaluation.py` (new), `src/config.py` (checks for the new settings), `config.yaml` (new sections `preprocessing` and `cv`), `tests/test_features.py` (new), `pyproject.toml` (new, pytest settings), `notebooks/02_data_preparation.ipynb` (new), `reports/figures/09_imbalance_cv_comparison.png` (new), `README.md` (status, how to run), `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - Cleaning: before 12,330 rows, 1,908 buyers, conversion 15.4745%; after 12,205 rows, 1,908 buyers, conversion 15.6329%; 125 rows dropped, 0 duplicates left. Month levels: Aug, Dec, Feb, Jul, Jun, Mar, May, Nov, Oct, Sep.
+  - Split (stratified, seed 42): train 8,543 rows, 1,336 buyers, 15.6385%; validation 1,831 rows, 286 buyers, 15.6199%; test 1,831 rows, 286 buyers, 15.6199%. Shares of rows: 70.00 / 15.00 / 15.00%. The test set was not used, apart from its row and buyer counts.
+  - Leakage review (documented = UCI page or Sakar et al. 2018; judgement = my own reasoning):
+    - Month, Weekend, SpecialDay, VisitorType, OperatingSystems, Browser, Region, TrafficType: known at session start. **Safe.** The meanings are documented. That each is available at the first request (date, cookie, user agent, IP location, referrer or campaign tag) is my judgement.
+    - The 3 page counts and 3 durations: grow during the session. Documented: "updated in real time when a user takes an action". Judgement: the data holds end-of-session totals, which for buyers include pages after the purchase decision, and live scoring would see partial counts. **Usable, moderate risk.**
+    - BounceRates, ExitRates: documented as Google Analytics metrics measured for each page. Judgement: page-level historical averages that can be looked up during the session; the session average is only final at the end, and exit rates of order-confirmation pages may link weakly to the outcome. **Usable, low to moderate risk.**
+    - PageValues: documented as the "average value for a web page that a user visited before completing an e-commerce transaction". Judgement: credited from completed transactions, probably including this same session's purchase, and non-zero mainly on purchase-path pages, so known only late. **High risk:** kept only in set A, as a benchmark.
+  - Feature sets: A_all 17 columns (7 log1p numeric, 3 plain numeric, 7 categorical) → **late in the session** (cart or checkout; e.g. an abandonment prompt). B_no_pagevalues 16 columns (6 / 3 / 7) → **during the session** after some browsing (e.g. chat prompt or recommendation). C_session_start 8 columns (0 / 1 / 7) → **at landing** (e.g. landing offer, bid adjustment). Predicting after the session has no business use, because the purchase is already known by then.
+  - Columns after one-hot encoding: A 59, B 58, C 50 (the same for the scaled and unscaled pipelines).
+  - Grouped as "infrequent" (< 1% of training rows): VisitorType Other (59 training rows); OperatingSystems 5, 6, 7, 8 (78 rows); Browser 3, 7, 9, 11, 12, 13 (165 rows); TrafficType 7, 9, 14, 15, 16, 18, 19 (120 rows). Month, Weekend and Region: none. TrafficType 12 and 17 are not in the training set and would map to "infrequent" if seen.
+  - CV results (mean of 5 folds; PR-AUC ± std / recall in top 10% / recall at precision ≥ 50%). A random ranking has PR-AUC 0.1564; the highest possible recall in the top 10% is 0.639.
+    - A_all, logistic regression: none 0.6961 ± 0.0094 / 0.4716 / 0.8593; class weights 0.6773 ± 0.0084 / 0.4618 / 0.8593; SMOTENC 0.6527 ± 0.0119 / 0.4581 / 0.7882.
+    - A_all, random forest: none 0.7364 ± 0.0066 / 0.4955 / 0.8518; class weights 0.7270 ± 0.0105 / 0.4880 / 0.8615; SMOTENC 0.6769 ± 0.0145 / 0.4671 / 0.8525.
+    - B_no_pagevalues, logistic regression: none 0.3508 ± 0.0184 / 0.2590 / 0.1235; class weights 0.3424 ± 0.0201 / 0.2545 / 0.0839; SMOTENC 0.3022 ± 0.0139 / 0.2223 / 0.0397.
+    - B_no_pagevalues, random forest: none 0.3781 ± 0.0182 / 0.2867 / 0.2140; class weights 0.3854 ± 0.0247 / 0.2904 / 0.1870; SMOTENC 0.3416 ± 0.0270 / 0.2522 / 0.1077.
+    - C_session_start, logistic regression: none 0.2784 ± 0.0097 / 0.2096 / 0.0150; class weights 0.2787 ± 0.0095 / 0.2043 / 0.0142; SMOTENC 0.2594 ± 0.0162 / 0.1946 / 0.0120.
+    - C_session_start, random forest: none 0.2259 ± 0.0075 / 0.1467 / 0.0187; class weights 0.2188 ± 0.0095 / 0.1407 / 0.0120; SMOTENC 0.2174 ± 0.0145 / 0.1534 / 0.0060.
+    - ROC-AUC (none / class weights / SMOTENC): A logistic regression 0.9149 / 0.9192 / 0.8982; A random forest 0.9236 / 0.9261 / 0.9196; B logistic regression 0.7596 / 0.7588 / 0.7222; B random forest 0.7685 / 0.7745 / 0.7555; C logistic regression 0.6954 / 0.6951 / 0.6695; C random forest 0.6168 / 0.6164 / 0.6108.
+  - Findings: the feature set matters far more than the imbalance method. SMOTENC had the lowest PR-AUC in all 6 combinations, 0.009 to 0.060 below the best. It also took longer to fit: about 7 to 12 times for logistic regression and 2.2 to 2.5 times for the random forest (summed over 5 folds; timings vary slightly between runs). Class weights vs none are within about one fold standard deviation, except A logistic regression (none ahead by 0.0188). With C, logistic regression (0.2787) beats the untuned random forest (0.2259).
+  - Figure: `reports/figures/09_imbalance_cv_comparison.png` (2 × 2 panels: PR-AUC and recall in the top 10%, for logistic regression and random forest, by feature set and imbalance method).
+  - Tests: `test_clean_drops_duplicates_and_fixes_june`, `test_split_sizes_stratified_disjoint_and_reproducible`, `test_preprocessor_learns_from_training_rows_only` (with and without SMOTE) → 4 passed.
+- Decisions made and alternatives rejected:
+  - Drop duplicates before the split (rejected: keeping them, or dropping after the split, which could put copies in both train and test).
+  - Random stratified split (rejected: a time-based split, because the data has only the month and no year or full date).
+  - Two-step split with `train_test_split` (15% test, then 15/85 of the rest for validation), so the shares are exactly 70/15/15.
+  - Rare categories: my own `RareCategoryGrouper` with `min_frequency: 0.01` in `config.yaml`, learned in `fit` on training rows only. Rejected: `OneHotEncoder(min_frequency=...)` alone, because SMOTENC must run *before* one-hot encoding and needs the rare levels already grouped. The grouper also maps levels never seen in training to "infrequent", and `OneHotEncoder(handle_unknown="ignore")` is a second safety net.
+  - log1p + StandardScaler on the 3 counts, 3 durations and PageValues (logistic regression only). BounceRates, ExitRates and SpecialDay are only standardised, because they are bounded rates (0 to 0.2, 0 to 1). Tree models: no scaling.
+  - SMOTENC instead of plain SMOTE (rejected: plain SMOTE after one-hot encoding would create fractional category values). The SMOTE variant always uses the scaled numeric columns, also for the random forest, because SMOTE uses distances; scaling does not change tree splits. This is the only exception to "trees get no scaling".
+  - Resampling only inside the pipeline, so in cross-validation only the training folds are resampled (rejected: resampling before cross-validation, which leaks synthetic copies into the held-out folds).
+  - Metrics: PR-AUC (main), ROC-AUC (reference), recall in the top 10% (`top_k_share: 0.10`) and recall at precision ≥ 50% (`precision_target: 0.50`), all set in `config.yaml`. Accuracy rejected (84% by predicting no one buys).
+  - The imbalance comparison used logistic regression and a default random forest (300 trees). Gradient boosting and tuning are left to Stage 3.
+  - Weekend treated as a category (equivalent to a 0/1 column).
+  - Added `pyproject.toml` so a plain `pytest` finds `src/`.
+  - Proposals for Stage 3 (not decided yet): drop SMOTE; tune `class_weight` (None or "balanced") as a hyperparameter; B as the main feature set, A as the benchmark, C as the earliest-moment baseline; tune tree depth and leaf size; check calibration in Stage 4 before using the 0.10 break-even probability.
+- Problems and how they were solved:
+  - Bug found by a test: scikit-learn's pandas output relabels a transformer's columns in the order they were fitted. `RareCategoryGrouper.transform` kept the caller's column order, so input with reordered columns got mislabelled columns. Inside the pipeline the order never changes, so no result was affected. Fixed by selecting the fitted columns in fitted order in `transform`.
+  - pytest 9 fixtures cannot be called directly. Moved the synthetic data builder into a plain function `make_sessions()` used by the fixture.
+  - A cell that only counts output columns fitted a logistic regression on unscaled data and raised 2 ConvergenceWarnings. It now uses a `DummyClassifier`, and the notebook runs without warnings. The cross-validation results were not affected.
+  - After the first run, I corrected two numbers in my summary text: the SMOTE fit-time ratio and the smallest SMOTE gap (0.009, not 0.007).
+  - Transparency note: before writing the notebook, a short smoke test of the pipeline code fitted on training data and scored the **validation** set once, only to check that the code ran. Those scores were not recorded or used for any decision. The test set was not touched.
+- Next step: Stage 3, modelling. Logistic regression baseline, random forest and gradient boosting (XGBoost, or HistGradientBoosting as fallback), cross-validated hyperparameter search on the training set with a small grid, on feature sets A, B and C; compare models on the validation set.
