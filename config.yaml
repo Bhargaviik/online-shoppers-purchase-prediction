@@ -32,6 +32,12 @@ evaluation:       # Stage 4
   ci_level: 0.95
   budget_shares: [0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
 
+deployment:       # Stage 7 decision rule (src/business.py decide_with_margin); NOT used in any Stage 4 to 6 result
+  # Contact nobody unless the best held-out profit reaches BOTH margins. ASSUMPTION: illustrative values,
+  # to be set in advance by the business and confirmed with an A/B test, never tuned on results.
+  min_profit_eur: 250              # = the cost of 50 contacts at the placeholder EUR 5
+  min_contacted_sessions: 50
+
 explainability:   # Stage 5, on the VALIDATION set only (the test set stays closed after Stage 4)
   permutation_repeats: 20              # shuffles per feature; scored by PR-AUC drop
   groups:                              # strongly correlated pairs, also permuted together

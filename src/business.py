@@ -45,6 +45,23 @@ def choose_threshold(y, p, thresholds, cost: float, value: float, uplift: float)
     return float(curve.loc[curve["profit"] == best, "threshold"].max())
 
 
+def decide_with_margin(y, p, thresholds, cost: float, value: float, uplift: float,
+                       min_profit: float, min_contacts: int) -> dict:
+    """Deployment decision rule (Stage 7): pick the profit-maximising threshold on held-out data, but
+    contact NOBODY unless that best profit is at least `min_profit` AND it contacts at least `min_contacts`
+    sessions. Both margins must be set in advance (and confirmed by an A/B test), never tuned on results.
+    Guards against thresholds that fit a handful of lucky sessions when there is little profit to find."""
+    curve = profit_curve(y, p, thresholds, cost, value, uplift)
+    t = choose_threshold(y, p, thresholds, cost, value, uplift)
+    row = curve.loc[curve["threshold"] == t].iloc[0]
+    act = bool(row["profit"] >= min_profit and row["contacted"] >= min_contacts)
+    reason = ("margin met" if act else
+              f"contact nobody: best held-out profit EUR {row['profit']:,.2f} from {int(row['contacted'])} sessions "
+              f"is below the margin (EUR {min_profit:,.2f}, {min_contacts} sessions)")
+    return {"contact": act, "threshold": t if act else None, "best_profit": float(row["profit"]),
+            "contacted": int(row["contacted"]), "reason": reason}
+
+
 def profit_at_threshold(y, p, t: float, cost: float, value: float, uplift: float) -> float:
     y, p = np.asarray(y), np.asarray(p, dtype=float)
     contacted = p >= t
