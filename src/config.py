@@ -25,6 +25,12 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
     if not 0 < biz["uplift_rate"] <= 1:
         raise ValueError("uplift_rate must be in (0, 1]")
 
+    if not 0 < cfg["preprocessing"]["min_frequency"] < 1:
+        raise ValueError("min_frequency must be a share in (0, 1)")
+    cv = cfg["cv"]
+    if not (0 < cv["top_k_share"] < 1 and 0 < cv["precision_target"] < 1 and cv["n_splits"] >= 2):
+        raise ValueError("cv settings out of range")
+
     cfg["data"]["raw_path"] = PROJECT_ROOT / cfg["data"]["raw_path"]
     cfg["paths"] = {k: PROJECT_ROOT / v for k, v in cfg["paths"].items()}
     return cfg

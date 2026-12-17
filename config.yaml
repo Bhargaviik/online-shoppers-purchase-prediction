@@ -24,6 +24,16 @@ sensitivity:      # ranges used only in the Stage 4 sensitivity analysis
   value_per_conversion: [20, 35, 50, 75, 100]      # ASSUMPTION
   uplift_rate: [1.0, 0.5, 0.25, 0.1]               # ASSUMPTION, illustrative values only
 
+preprocessing:
+  # Category levels below this share of TRAINING rows are grouped into "infrequent".
+  # 0.01 = 1% (the Stage 1 definition of rare). Learned on training data only.
+  min_frequency: 0.01
+
+cv:               # cross-validation on the training set only
+  n_splits: 5
+  top_k_share: 0.10        # recall when acting on the top 10% of scored sessions
+  precision_target: 0.50   # recall reachable while at least 50% of contacted sessions buy
+
 paths:
   figures: reports/figures
   sql: sql
