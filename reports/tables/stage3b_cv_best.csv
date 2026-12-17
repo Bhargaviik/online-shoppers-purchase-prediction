@@ -1,0 +1,4 @@
+set,model,best_params,cv_pr_auc_mean,cv_pr_auc_std,grid_points,search_seconds
+B_no_pagevalues,svm_rbf,"C=10.0, class_weight=balanced, gamma=0.01",0.3630721485206295,0.015117203869724587,12,86.0
+B_no_pagevalues,lda,shrinkage=0.1,0.33997810397753153,0.012725992852525103,4,0.5
+B_no_pagevalues,pca_logistic_regression,"n_components=9, alpha=10.0, class_weight=None",0.353194297720728,0.017116817949559562,16,1.7

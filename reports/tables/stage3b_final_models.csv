@@ -1,0 +1,4 @@
+set,final_model,pr_auc,brier,best_pr_auc_model,contenders_within_tol,reason
+A_all,xgboost,0.7221356350706927,0.07416397333145142,random_forest,"random_forest, xgboost",within 0.01 of the highest PR-AUC (random_forest 0.7242); among models within 0.01 it has a lower Brier score than random_forest
+B_no_pagevalues,random_forest,0.3481297064753658,0.17394242412387226,random_forest,random_forest,highest validation PR-AUC; no other model within 0.01
+C_session_start,logistic_regression,0.23892400756857873,0.22863200621169127,random_forest,"random_forest, xgboost, logistic_regression","within 0.01 of the highest PR-AUC (random_forest 0.2486); among models within 0.01 it is simpler than random_forest, xgboost"
