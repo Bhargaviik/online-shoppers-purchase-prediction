@@ -167,3 +167,47 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - After the first run, I corrected two numbers in my summary text: the SMOTE fit-time ratio and the smallest SMOTE gap (0.009, not 0.007).
   - Transparency note: before writing the notebook, a short smoke test of the pipeline code fitted on training data and scored the **validation** set once, only to check that the code ran. Those scores were not recorded or used for any decision. The test set was not touched.
 - Next step: Stage 3, modelling. Logistic regression baseline, random forest and gradient boosting (XGBoost, or HistGradientBoosting as fallback), cross-validated hyperparameter search on the training set with a small grid, on feature sets A, B and C; compare models on the validation set.
+
+### Between Stage 2 and Stage 3: housekeeping, neon chart style, Streamlit check, course coverage, 2026-12-17
+- What I did:
+  - Deleted the local branch `backup/pre-rewrite` (it held the 11 commits with my university email). Expired the reflog and pruned unreachable objects (`git reflog expire --expire=now --all`, `git gc --prune=now`), so the old commits are gone locally too. The remote history was not touched.
+  - Introduced a neon-on-black chart style, defined once in `src/plotting.py`, and restyled all 9 existing figures by re-running notebooks 01 and 02.
+  - Checked whether Streamlit can be installed on this Windows ARM64 machine, in a throwaway virtual environment outside the project, deleted afterwards. Nothing in the project was installed or changed.
+  - Added a Limitations section to `README.md`: placeholder economics, the uplift caveat (likely buyers may buy anyway), end-of-session totals, PageValues leakage risk, data coverage.
+- Why:
+  - The public repository must not contain my personal email anywhere.
+  - One visual identity across the portfolio, with fixed colour meanings.
+  - A Streamlit app (Stage 7a) is planned for Streamlit Community Cloud, so I need to know early whether it can be developed and tested on this machine.
+- Files created or changed: `src/plotting.py`, `notebooks/01_data_understanding.ipynb`, `notebooks/02_data_preparation.ipynb`, the 9 figures `reports/figures/01_…` to `09_…` (same file names), `README.md`, `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - Git after cleanup: local branches only `feature/purchase-prediction` (and `origin/feature/purchase-prediction`); remote branches only `refs/heads/feature/purchase-prediction`; 0 commits, messages or files with the university address in any local history; 0 unreachable objects.
+  - Neon style: background `#000000`; neon pink `#FF2BD6` = buyers (Revenue TRUE); turquoise `#00F5D4` = non-buyers (Revenue FALSE); orange `#FF9500`, electric blue `#1F8BFF`, lime `#B6FF00` (and yellow `#FFE600` as a 4th) for other categories, feature sets, models and methods. Single-series bars use electric blue; small, unreliable groups are faded (alpha 0.45). Correlation heatmap: blue (negative) → dark grey (0) → orange (positive). White titles, value labels and legend text; light-grey axis text; grey gridlines; black legend box with a thin grey border; data lines 2 pt, reference lines 1.5 pt (about 3 px at 150 dpi). Figures are saved with a black facecolor.
+  - Output check: all text outputs of notebook 01 are identical before and after the restyle (`diff` empty). In notebook 02 the only differing values are the `fit_seconds` column (wall-clock timing); every metric, count and table is identical.
+  - Streamlit check (Python 3.13 ARM64, wheels only):
+    - **The current Streamlit (1.68.0) cannot be installed on this machine.** It requires `pyarrow>=12,<27` (not 25.0.0). pyarrow has **no Windows ARM64 wheel** ("No matching distribution found"), and building it from source (`pyarrow-26.0.1.tar.gz`) failed while installing build dependencies.
+    - Without the version pin, pip silently fell back to **Streamlit 0.84.1** (2021), the last version without pyarrow. Too old to use; noted as a trap.
+    - ARM64 wheels exist for the project's compiled dependencies: numpy, pandas, scikit-learn, scipy, matplotlib, contourpy, kiwisolver, fonttools, pillow, xgboost, duckdb, pyyaml, pyzmq, tornado, psutil, rpds-py, MarkupSafe, charset-normalizer, watchdog, wcwidth. Most other dependencies (altair, pydeck, protobuf, requests, etc.) are pure-Python wheels.
+    - Streamlit Community Cloud runs on Linux, where pyarrow wheels exist, so **deployment is not blocked**; only local development on this laptop is.
+- Decisions made and alternatives rejected:
+  - Pruned the old commits locally instead of keeping them in the reflog for 90 days.
+  - Colour meanings fixed in `src/plotting.py` (constants `BUYER`, `NON_BUYER`, `OTHER`, `SINGLE`, `DIVERGING`) and used by every notebook. Rejected: setting colours per chart.
+  - Heatmap uses orange/blue instead of pink/turquoise, because pink and turquoise are reserved for buyers and non-buyers.
+  - Black text on the brightest heatmap cells (|ρ| > 0.6), white elsewhere, for contrast.
+  - Plan for Stage 7a (not built yet): keep reusable logic in `src/`, save trained pipelines (`models/*.joblib`) and result tables (`reports/tables/*.csv`) as small committed artifacts, and never rely on `data/raw/`. Put the app's dependencies in a separate requirements file in the app folder, because adding streamlit to the root `requirements.txt` would break `pip install` on this ARM64 machine. For local testing of the app, the options are an x64 Python under Windows emulation, WSL2 (Linux ARM64, where pyarrow has wheels) or GitHub Codespaces. To decide in Stage 7a. The Cloud must use the same scikit-learn and xgboost versions as the ones that saved the models (pinned in `requirements.txt`).
+- Problems and how they were solved:
+  - Reading pip's JSON report failed with a cp1252 decode error. Fixed by opening it as UTF-8.
+  - The palette validator from my charting guidelines needs Node.js, which is not installed. The six neon colours were set by the brief and all have high contrast on black. Readability was checked by rendering every figure and looking at it.
+- Course coverage (where each course topic appears):
+  - Outlier removal: Stage 1 (extreme values found: 27 sessions over 4 h, max 19.42 h, up to 705 product pages); **decision to keep them**, handled by log1p in Stage 2.
+  - Transforming variables: Stage 2 (log1p, standardisation, one-hot encoding, rare-level grouping).
+  - Imputation of missing values: Stage 1 (0 missing cells, 0 placeholder text cells), so **not needed**.
+  - Balancing and resampling: Stage 2 (class weights vs SMOTENC vs none, inside cross-validation); Stage 3 (class weights in the grid).
+  - Dimensionality reduction: not yet covered; PCA proposed as an optional comparison.
+  - Logistic regression: Stage 2 and Stage 3 (baseline).
+  - Feature selection: Stage 2 (feature sets chosen by the leakage review); Stage 5 (feature and permutation importance).
+  - Confusion matrix: Stage 4.
+  - Cross-validation: Stage 2 and Stage 3.
+  - Decision trees: Stage 3 (random forest and gradient boosting are tree ensembles).
+  - SVM and LDA: not yet covered; proposed as extra models.
+  - Cluster analysis: Stage 6 (optional k-means segmentation).
+- Next step: Stage 3, modelling.
