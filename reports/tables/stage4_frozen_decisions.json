@@ -1,0 +1,630 @@
+{
+  "protocol": "models trained on training set only; calibration fitted on training set (5-fold out-of-fold scores); threshold chosen on validation; test set used once after this file was written; no refit on training plus validation",
+  "economics_placeholders": {
+    "cost_per_intervention": 5,
+    "value_per_conversion": 50,
+    "uplift_rate": 1.0
+  },
+  "models": [
+    {
+      "set": "B_no_pagevalues",
+      "model": "random_forest",
+      "calibration": "sigmoid",
+      "threshold": 0.08
+    },
+    {
+      "set": "A_all",
+      "model": "xgboost",
+      "calibration": "none",
+      "threshold": 0.11
+    },
+    {
+      "set": "C_session_start",
+      "model": "logistic_regression",
+      "calibration": "sigmoid",
+      "threshold": 0.085
+    }
+  ],
+  "sensitivity_thresholds_main": [
+    {
+      "uplift_rate": 1.0,
+      "cost": 1.0,
+      "value": 20,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 1.0,
+      "value": 35,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 1.0,
+      "value": 50,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 1.0,
+      "value": 75,
+      "threshold": 0.03
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 1.0,
+      "value": 100,
+      "threshold": 0.02
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 2.5,
+      "value": 20,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 2.5,
+      "value": 35,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 2.5,
+      "value": 50,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 2.5,
+      "value": 75,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 2.5,
+      "value": 100,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 5.0,
+      "value": 20,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 5.0,
+      "value": 35,
+      "threshold": 0.11
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 5.0,
+      "value": 50,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 5.0,
+      "value": 75,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 5.0,
+      "value": 100,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 10.0,
+      "value": 20,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 10.0,
+      "value": 35,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 10.0,
+      "value": 50,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 10.0,
+      "value": 75,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 10.0,
+      "value": 100,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 15.0,
+      "value": 20,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 15.0,
+      "value": 35,
+      "threshold": 0.48
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 15.0,
+      "value": 50,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 15.0,
+      "value": 75,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 1.0,
+      "cost": 15.0,
+      "value": 100,
+      "threshold": 0.11
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 1.0,
+      "value": 20,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 1.0,
+      "value": 35,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 1.0,
+      "value": 50,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 1.0,
+      "value": 75,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 1.0,
+      "value": 100,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 2.5,
+      "value": 20,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 2.5,
+      "value": 35,
+      "threshold": 0.11
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 2.5,
+      "value": 50,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 2.5,
+      "value": 75,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 2.5,
+      "value": 100,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 5.0,
+      "value": 20,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 5.0,
+      "value": 35,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 5.0,
+      "value": 50,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 5.0,
+      "value": 75,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 5.0,
+      "value": 100,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 10.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 10.0,
+      "value": 35,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 10.0,
+      "value": 50,
+      "threshold": 0.48
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 10.0,
+      "value": 75,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 10.0,
+      "value": 100,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 15.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 15.0,
+      "value": 35,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 15.0,
+      "value": 50,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 15.0,
+      "value": 75,
+      "threshold": 0.48
+    },
+    {
+      "uplift_rate": 0.5,
+      "cost": 15.0,
+      "value": 100,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 1.0,
+      "value": 20,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 1.0,
+      "value": 35,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 1.0,
+      "value": 50,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 1.0,
+      "value": 75,
+      "threshold": 0.055
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 1.0,
+      "value": 100,
+      "threshold": 0.05
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 2.5,
+      "value": 20,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 2.5,
+      "value": 35,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 2.5,
+      "value": 50,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 2.5,
+      "value": 75,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 2.5,
+      "value": 100,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 5.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 5.0,
+      "value": 35,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 5.0,
+      "value": 50,
+      "threshold": 0.48
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 5.0,
+      "value": 75,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 5.0,
+      "value": 100,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 10.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 10.0,
+      "value": 35,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 10.0,
+      "value": 50,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 10.0,
+      "value": 75,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 10.0,
+      "value": 100,
+      "threshold": 0.48
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 15.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 15.0,
+      "value": 35,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 15.0,
+      "value": 50,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 15.0,
+      "value": 75,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.25,
+      "cost": 15.0,
+      "value": 100,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 1.0,
+      "value": 20,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 1.0,
+      "value": 35,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 1.0,
+      "value": 50,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 1.0,
+      "value": 75,
+      "threshold": 0.105
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 1.0,
+      "value": 100,
+      "threshold": 0.08
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 2.5,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 2.5,
+      "value": 35,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 2.5,
+      "value": 50,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 2.5,
+      "value": 75,
+      "threshold": 0.44
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 2.5,
+      "value": 100,
+      "threshold": 0.235
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 5.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 5.0,
+      "value": 35,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 5.0,
+      "value": 50,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 5.0,
+      "value": 75,
+      "threshold": 0.625
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 5.0,
+      "value": 100,
+      "threshold": 0.6
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 10.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 10.0,
+      "value": 35,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 10.0,
+      "value": 50,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 10.0,
+      "value": 75,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 10.0,
+      "value": 100,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 15.0,
+      "value": 20,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 15.0,
+      "value": 35,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 15.0,
+      "value": 50,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 15.0,
+      "value": 75,
+      "threshold": 1.0
+    },
+    {
+      "uplift_rate": 0.1,
+      "cost": 15.0,
+      "value": 100,
+      "threshold": 1.0
+    }
+  ]
+}

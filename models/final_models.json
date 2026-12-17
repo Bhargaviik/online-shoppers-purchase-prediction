@@ -22,7 +22,10 @@
         "precision_top10pct": 0.7283,
         "brier": 0.0742
       },
-      "reason": "within 0.01 of the highest PR-AUC (random_forest 0.7242); among models within 0.01 it has a lower Brier score than random_forest"
+      "reason": "within 0.01 of the highest PR-AUC (random_forest 0.7242); among models within 0.01 it has a lower Brier score than random_forest",
+      "calibration": "none",
+      "threshold": 0.11,
+      "calibrator_file": null
     },
     {
       "set": "B_no_pagevalues",
@@ -41,7 +44,10 @@
         "precision_top10pct": 0.3804,
         "brier": 0.1739
       },
-      "reason": "highest validation PR-AUC; no other model within 0.01"
+      "reason": "highest validation PR-AUC; no other model within 0.01",
+      "calibration": "sigmoid",
+      "threshold": 0.08,
+      "calibrator_file": "models/B_no_pagevalues__random_forest__calibrator_sigmoid.joblib"
     },
     {
       "set": "C_session_start",
@@ -58,7 +64,11 @@
         "precision_top10pct": 0.2826,
         "brier": 0.2286
       },
-      "reason": "within 0.01 of the highest PR-AUC (random_forest 0.2486); among models within 0.01 it is simpler than random_forest, xgboost"
+      "reason": "within 0.01 of the highest PR-AUC (random_forest 0.2486); among models within 0.01 it is simpler than random_forest, xgboost",
+      "calibration": "sigmoid",
+      "threshold": 0.085,
+      "calibrator_file": "models/C_session_start__logistic_regression__calibrator_sigmoid.joblib"
     }
-  ]
+  ],
+  "stage4": "calibrator fitted on 5-fold out-of-fold training scores; threshold = profit-maximising on validation with placeholder economics"
 }

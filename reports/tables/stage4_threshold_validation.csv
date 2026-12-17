@@ -1,0 +1,4 @@
+set,model,chosen_threshold,val_contacted_share,val_profit,break_even,val_profit_at_break_even,val_profit_everybody
+B_no_pagevalues,random_forest,0.08,0.6253413435281268,7675.0,0.1,7560.0,5145.0
+A_all,xgboost,0.11,0.2910977607864555,9835.0,0.1,9710.0,5145.0
+C_session_start,logistic_regression,0.085,0.7575095576187876,5915.0,0.1,5825.0,5145.0

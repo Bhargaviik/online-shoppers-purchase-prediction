@@ -1,0 +1,16 @@
+set,model,statistic,point,ci_low,ci_high,share_of_resamples_above_0
+B_no_pagevalues,random_forest,pr_auc,0.3758408050303443,0.3292270237183385,0.4360187462787804,1.0
+B_no_pagevalues,random_forest,precision_top10pct,0.45652173913043476,0.3804347826086957,0.532608695652174,1.0
+B_no_pagevalues,random_forest,profit_model,7665.0,6289.75,9045.375,1.0
+B_no_pagevalues,random_forest,profit_everybody,5145.0,3695.0,6645.0,1.0
+B_no_pagevalues,random_forest,profit_model_minus_everybody,2520.0,2074.875,2925.0,1.0
+A_all,xgboost,pr_auc,0.7679368405419267,0.7190293264307664,0.8174644955514746,1.0
+A_all,xgboost,precision_top10pct,0.8206521739130435,0.7554347826086957,0.8804347826086957,1.0
+A_all,xgboost,profit_model,10350.0,9034.25,11705.125,1.0
+A_all,xgboost,profit_everybody,5145.0,3695.0,6645.0,1.0
+A_all,xgboost,profit_model_minus_everybody,5205.0,4700.0,5710.125,1.0
+C_session_start,logistic_regression,pr_auc,0.2858004030980706,0.24803061734967255,0.337638461950316,1.0
+C_session_start,logistic_regression,precision_top10pct,0.34782608695652173,0.27717391304347827,0.4186141304347825,1.0
+C_session_start,logistic_regression,profit_model,6085.0,4714.75,7520.0,1.0
+C_session_start,logistic_regression,profit_everybody,5145.0,3695.0,6645.0,1.0
+C_session_start,logistic_regression,profit_model_minus_everybody,940.0,415.0,1400.0,1.0
