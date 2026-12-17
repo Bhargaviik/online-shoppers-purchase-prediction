@@ -552,3 +552,185 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
     All fixed before the real run.
   - The chosen threshold for B (0.080) sits below the break-even 0.10. The validation profit curve is flat around its peak (EUR 7,675 at 0.080 vs EUR 7,560 at 0.10), so the exact maximum partly reflects noise; the rule was applied as declared.
 - Next step: Stage 5, explainability for the main model: feature importance and permutation importance (on validation), described as associations, not causes.
+
+### Stage 5: Explainability, 2026-12-17
+- What I did:
+  - Explained the three final models from Stage 3b, unchanged:
+    - B random forest (headline);
+    - A XGBoost, to show how dominant PageValues is;
+    - C logistic regression, briefly.
+  - Everything was computed on the **validation set**. The test set stays closed after its one use in Stage 4: the notebook discards the test split unread.
+  - **Permutation importance:**
+    - scored by the drop in validation PR-AUC;
+    - 20 shuffles per feature, seed 42 from `config.yaml`;
+    - on the **original columns** (before one-hot encoding), so each feature gets one importance.
+  - **Grouped permutation importance** for the three correlated page pairs (count + duration for Administrative, Informational, ProductRelated). Each pair is shuffled together with the same row order.
+  - **Impurity importance** of the set-B random forest (one-hot dummies summed back per feature), compared with permutation importance.
+  - **Logistic regression on set B as a cross-check:**
+    - refitted on the training set with the Stage 3 settings (alpha 10, no class weight; not saved);
+    - coefficients converted to odds ratios: per +1 SD for numeric features, against the most common level for categories.
+  - **Partial dependence** (calibrated probabilities) for the 4 most important numeric features of B, with the 10th to 90th percentile band of the individual (ICE) curves and the observed buyer share for comparison.
+  - **Conversion by Month and VisitorType,** three values per level: observed buyer share, the model's mean probability for those sessions, and partial dependence (all sessions set to that level).
+  - **Business reading** of the top 5 drivers. Each comes with what the model sees, a possible confounder and an A/B-testable hypothesis. It is stated in the notebook, README and this log that these are **associations, not causes**.
+  - Added `src/explain.py` and `tests/test_explain.py` (5 tests). All 23 tests pass.
+  - The notebook ran twice (the second time after adding the interpretation text and figure fixes). The importance results were identical in both runs (largest difference 0.0).
+- Why:
+  - CRISP-DM evaluation continued: the business needs to know what signals a purchase (question 2 of the README), not only who to contact.
+  - Permutation importance on validation measures what the model uses on unseen data, with the metric that matters (PR-AUC).
+  - The grouped version is needed because single-feature importance understates correlated pairs.
+  - The logistic regression links the result to the course topic (odds ratios) and checks that the associations do not depend on one model.
+- Files created or changed:
+  - Code and config:
+    - `src/explain.py`, `tests/test_explain.py` (new).
+    - `config.yaml`, new `explainability` section: permutation_repeats 20; groups (the three page pairs); pdp_top_numeric 4; pdp_grid_points 30; pdp_upper_quantile 0.95; ice_band [0.10, 0.90].
+  - Notebook: `notebooks/05_explainability.ipynb` (new, 0.90 MB because of embedded figures).
+  - Figures (all new):
+    - `reports/figures/25_permutation_importance_set_b.png`
+    - `26_permutation_importance_sets_a_c.png`
+    - `27_rf_impurity_vs_permutation_set_b.png`
+    - `28_logistic_odds_ratios_set_b.png`
+    - `29_partial_dependence_set_b.png`
+    - `30_month_visitortype_set_b.png`
+  - Tables (all new):
+    - `reports/tables/stage5_spearman_pairs.csv`
+    - `stage5_permutation_importance.csv`
+    - `stage5_permutation_importance_repeats.csv` (67 KB, every shuffle)
+    - `stage5_rf_impurity_vs_permutation_set_b.csv`
+    - `stage5_logistic_odds_ratios_set_b.csv`
+    - `stage5_partial_dependence_set_b.csv`
+    - `stage5_category_views_set_b.csv`
+  - Models: none changed, none added. No large files.
+  - Documentation: `README.md` (status, run step, Stage 5 results), `CLAUDE.md` (status), `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - **Check.** Validation PR-AUC reproduced exactly: B 0.3481, A 0.7221, C 0.2389. The refitted logistic regression gives 0.3026, identical to Stage 3 (difference 0.0).
+  - **Spearman correlation of the page pairs (training):**
+    - Administrative 0.9412;
+    - Informational 0.9510;
+    - ProductRelated 0.8781.
+
+    78.71% of training sessions have neither informational pages nor informational time.
+  - **Permutation importance, B random forest** (baseline 0.3481; mean drop ± SD over 20 shuffles; figure 25):
+
+    | Feature | Drop | Feature | Drop |
+    |---|---|---|---|
+    | Month | 0.0629 ± 0.0127 | Region | 0.0101 ± 0.0032 |
+    | ProductRelated_Duration | 0.0462 ± 0.0066 | TrafficType | 0.0073 ± 0.0063 |
+    | ExitRates | 0.0397 ± 0.0132 | Administrative_Duration | 0.0068 ± 0.0084 |
+    | ProductRelated | 0.0287 ± 0.0117 | OperatingSystems | 0.0057 ± 0.0043 |
+    | VisitorType | 0.0182 ± 0.0049 | Weekend | 0.0040 ± 0.0043 |
+    | BounceRates | 0.0165 ± 0.0111 | SpecialDay | 0.0024 ± 0.0033 |
+    | Administrative | 0.0129 ± 0.0061 | Informational | 0.0021 ± 0.0024 |
+    | | | Browser | −0.0006 ± 0.0013 |
+    | | | Informational_Duration | −0.0027 ± 0.0015 |
+
+  - **Grouped importance, B** (together vs count alone vs time alone):
+
+    | Pair | Together | Count alone | Time alone | Sum of singles |
+    |---|---|---|---|---|
+    | ProductRelated | 0.0653 ± 0.0132 | 0.0287 | 0.0462 | 0.0749 |
+    | Administrative | 0.0238 ± 0.0113 | 0.0129 | 0.0068 | 0.0197 |
+    | Informational | 0.0001 ± 0.0029 | 0.0021 | −0.0027 | |
+
+    - Product-page engagement as a pair is the largest driver, level with Month (0.0653 vs 0.0629, difference far below one SD).
+    - Why single-feature importance understates a pair: the partner column still carries the shared information, so shuffling one column barely hurts the model.
+    - For ProductRelated the pair is worth less than the sum of the singles, because shuffling one member alone also creates unrealistic sessions, which adds its own damage.
+    - Run time for B: 79.0 s in run 1 and 47.2 s in run 2 (machine load; same results).
+  - **A XGBoost** (figure 26):
+    - PageValues 0.5200 ± 0.0111: shuffling it drops PR-AUC from 0.7221 to 0.2021, below B (0.3481) and C (0.2389).
+    - Next: Month 0.0417, ProductRelated pair 0.0383, ExitRates 0.0301, Administrative pair 0.0255, BounceRates 0.0198.
+  - **C logistic regression** (figure 26):
+    - Month 0.0333, TrafficType 0.0193, OperatingSystems 0.0107;
+    - SpecialDay 0.0040, VisitorType 0.0017, Browser 0.0006, Region 0.0001, Weekend −0.0010.
+  - **Impurity vs permutation, B** (shares; figure 27):
+    - Both methods have the same top 4: Month, ProductRelated_Duration, ExitRates, ProductRelated.
+    - Impurity ranks ExitRates 1st (0.1754; permutation 3rd, 0.1506) and Month 3rd (0.1043; permutation 1st, 0.2388).
+    - VisitorType is 10th by impurity (0.0351) and 5th by permutation (0.0692), the largest rank difference (5).
+    - Administrative_Duration is 6th by impurity (0.0706) and 10th by permutation (0.0258).
+    - Informational_Duration (impurity 12th, 0.0240) and Browser (13th, 0.0206) get 0 by permutation.
+    - Explanation: impurity importance is measured on training data and favours continuous columns with many split points (ExitRates 3,581 distinct training values, Administrative_Duration 2,513) over few-level categories (Month 10, VisitorType 3).
+  - **Logistic regression odds ratios, B** (figure 28):
+    - Numeric, per +1 SD:
+
+      | Feature | Odds ratio | One SD means |
+      |---|---|---|
+      | ProductRelated_Duration | 1.81 | (1 + seconds) × 7.01 |
+      | BounceRates | 1.09 | +0.0447 |
+      | Administrative_Duration | 1.07 | |
+      | Informational_Duration | 1.03 | |
+      | Administrative | 1.02 | |
+      | Informational | 1.01 | |
+      | SpecialDay | 0.90 | +0.1997 |
+      | ProductRelated | 0.88 | (1 + pages) × 3.03 |
+      | ExitRates | 0.35 | +0.0457 |
+
+    - Month against May: Nov 2.02, Oct 1.53, Jul 1.35, Aug 1.31, Sep 1.25, Jun 1.06, Dec 0.83, Mar 0.74, Feb 0.74.
+    - New against returning visitors 1.40; Other (59 training sessions) 1.30; Weekend 1.05.
+    - Correlated pairs split their effect. ProductRelated count and time both up 1 SD: 1.59. BounceRates and ExitRates (Pearson 0.8976 in training) both up 1 SD: 0.38.
+  - **Partial dependence, B, calibrated** (figure 29):
+
+    | Feature | Partial dependence |
+    |---|---|
+    | ProductRelated_Duration | 0.0845 to 0.0918 up to 184 s; 0.0940 at 269 s; 0.1780 at 920 s; plateau 0.18 (0.1808 at 4,098 s) |
+    | ExitRates | 0.2027 at 0; 0.1658 at 0.02; 0.1280 at 0.03; 0.0816 at 0.05; 0.0724 at 0.2 |
+    | ProductRelated | 0.1073 to 0.1117 for 0 to 6 pages; 0.1554 at 14; highest 0.1629 at 27 to 30; 0.1496 at 107.5 |
+    | BounceRates | 0.1700 at 0; 0.1201 at 0.0167; 0.1009 at 0.2 |
+
+  - **Month and VisitorType, B** (validation; observed / model on these sessions / all sessions set to the level; figure 30):
+
+    | Level | n | Observed | Model, these sessions | All set to level |
+    |---|---|---|---|---|
+    | Nov | 440 | 0.2341 | 0.2557 | 0.2104 |
+    | Oct | 86 | 0.1744 | 0.1802 | 0.1716 |
+    | May | 467 | 0.1049 | 0.1113 | 0.1299 |
+    | Mar | 285 | 0.1404 | 0.1131 | 0.1179 |
+    | Dec | 263 | 0.1445 | 0.1428 | 0.1261 |
+    | Feb | 24 | 0.0000 | 0.0711 | 0.1278 |
+    | Sep | 76 | 0.2237 | 0.1833 | 0.1482 |
+    | Returning | 1,565 | 0.1431 | 0.1452 | 0.1515 |
+    | New | 253 | 0.2253 | 0.2350 | 0.2026 |
+    | Other | 13 | 0.3846 | 0.1933 | 0.1779 |
+
+    - The model attributes 0.0805 of the observed November–May gap (0.1292) to the month itself.
+    - It keeps 0.0511 of the new vs returning gap.
+  - **Facts used for the confounders (training set):**
+    - November has 40.64% of buyers but 24.46% of sessions.
+    - New-visitor share by month: Sep 23.18%, Oct 22.61%, Dec 18.93%, Nov 14.78%, overall 13.73%, May 9.35%, Feb 0%.
+    - Medians, buyers vs non-buyers: 29 vs 16 product pages; 1,125.65 s vs 529.29 s of product time; ExitRates 0.0162 vs 0.0286; BounceRates 0 vs 0.0040.
+  - **Top drivers, business reading** (notebook section 5.7; all associations, not causes):
+
+    | Driver | Possible confounder | Hypothesis to A/B test |
+    |---|---|---|
+    | Product-page engagement | purchase intent; checkout needs product pages | recommendations on product pages raise conversion |
+    | Month (November) | season, Black Friday, campaigns, one year of data | an intervention earns more uplift off-peak |
+    | Exit and bounce rates | mechanical (cart and checkout pages have low exit rates; a bounce cannot buy) | an exit-intent prompt on high-exit product pages |
+    | Visitor type (new) | month and campaign mix; cookie deletion | a welcome offer has more uplift for new visitors |
+    | Administrative pages | login and account pages are part of checkout | guest checkout raises conversion |
+
+  - **Stage 4 threshold in the sensitivity analysis (clarification asked for in Stage 5).**
+    - The threshold was **re-optimised for each of the 100 scenarios**, not kept at 0.080. For every combination of cost, value and uplift, the profit-maximising threshold was chosen on validation (section 4.3 of notebook 04), frozen in `stage4_frozen_decisions.json` before the test, and only applied on test.
+    - 13 distinct thresholds were chosen (0.020 to 1.000); 0.080 was the choice in 7 scenarios.
+    - The 19 scenarios where the model was behind the better simple rule are therefore **not** caused by a fixed threshold:
+      - **17 scenarios.** The break-even probability is 0.50 or higher, so contacting is only worth it for a handful of sessions. The validation search found a strict threshold (0.600 or 0.625) at which 4 to 13 validation sessions (0.22% to 0.71%) happened to make a small profit (EUR 4 to 50). On test the same thresholds contacted 0.98% to 1.37% of sessions and lost EUR 7 to 147.50, while "contact nobody" earns EUR 0. This is the threshold overfitting a few validation sessions, not a wrong threshold policy.
+      - **2 scenarios.** Cost EUR 1, value 75 or 100, uplift 1.0: contacts are so cheap that "contact everybody" is almost optimal; the model was behind by EUR 17 and EUR 111.
+    - The 22 ties are scenarios where the validation threshold was 1.000 (nobody contacted), the same as the best simple rule.
+    - A possible improvement for Stage 7: contact nobody unless the validation profit at the chosen threshold exceeds a minimum (or a minimum number of contacted sessions). This was not applied, because it would be a rule chosen after seeing test results.
+- Decisions made and alternatives rejected:
+  - **Validation set for all explanations.** Rejected: the test set, which stays closed after one use. Rejected: the training set, where the trees fit noise and importance would be inflated.
+  - **Shuffle original columns, not one-hot dummies,** so Month gets one importance. Rejected: scikit-learn's permutation importance applied after encoding, which would split Month into 10 dummies. Own function (`src/explain.py`) instead of `sklearn.inspection.permutation_importance`, because the latter cannot shuffle a group of columns together; the same function does single and grouped shuffles.
+  - **Raw scores for permutation importance.** The sigmoid calibrators keep the order, so PR-AUC is identical. Calibrated probabilities for partial dependence and category views, because those are read as probabilities.
+  - **Groups: only the three page pairs** (as briefed). BounceRates and ExitRates are also correlated (Pearson 0.8976, Spearman 0.5854 in training) but were not grouped. Their correlation is mentioned in the odds-ratio reading instead. Possible addition if wanted.
+  - **Partial dependence with a percentile band of individual curves** instead of drawing individual (ICE) lines. Thin ICE lines would break the 2-pt minimum line width of the chart style; the band shows the same spread.
+  - **Grid up to the 95th percentile** (sparse tails left out). Rejected: the full range, which is dominated by a few extreme sessions.
+  - **Odds ratios for categories against the most common level** (May, Returning_Visitor, Weekend False), because the pipeline one-hot encodes without a dropped level. Rejected: reporting raw per-dummy coefficients, which have no fixed reference under L2 regularisation.
+  - **No confidence intervals for the odds ratios.** The model is L2-regularised (alpha 10), so standard errors are not valid; the reading states that the penalty shrinks the sizes.
+  - **Logistic regression refitted, not saved.** It takes under a second and is only a cross-check. The model files were not retrained or recommitted.
+  - **Top drivers for the business reading** follow the permutation ranking, with the page pairs counted as groups. Rejected: the impurity ranking, which is biased towards continuous columns.
+- Problems and how they were solved:
+  - Figure fixes after the first run, all fixed in the second run:
+    - figure 25: value labels of the grouped panel floated at a fixed height; now placed above each error bar;
+    - figure 28: the log axis showed labels like 3 × 10⁻¹; now plain ticks;
+    - figure 29: the legend covered the band; moved below the panels;
+    - figure 30: the buyer-share label overlapped the November bars, and February's observed value (0) had no visible bar; label moved, "0.000" printed.
+  - A quick check script failed with an IndexError, because the partial dependence grids have fewer than 30 points after duplicates are removed (zero-inflated features). It was a console check only, re-run printing the whole grids; the notebook was not affected.
+  - The run time of the set-B permutation step varied (79.0 s vs 47.2 s) with machine load; results identical.
+- Next step: Stage 6, optional k-means segmentation (approved). It starts only after "continue".

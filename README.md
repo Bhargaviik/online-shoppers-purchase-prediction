@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stages 0 to 4 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 to 5 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -25,7 +25,7 @@ The project follows **CRISP-DM**: business understanding (this README and the no
 | 2 | Data preparation: split, pipeline, leakage review, class imbalance |
 | 3 | Modelling: logistic regression, random forest, gradient boosting; addendum: RBF SVM, LDA, PCA + logistic regression, and the final-model rule |
 | 4 | Evaluation on the test set, cost-based threshold, sensitivity |
-| 5 | Explainability |
+| 5 | Explainability: permutation importance, odds ratios, partial dependence (associations, not causes) |
 | 6 | Optional: segmentation |
 | 7 | Wrap-up: deployment notes, tests, slides |
 
@@ -60,6 +60,7 @@ python -m jupyter nbconvert --to notebook --execute --inplace notebooks\02_data_
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\03_modelling.ipynb   # about 3 to 9 minutes
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 notebooks\03b_modelling_addendum.ipynb   # about 12 minutes; one earlier run took about 41 because the RBF SVM search was slow
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\04_evaluation.ipynb   # about 2 minutes
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\05_explainability.ipynb   # about 2 to 3 minutes
 pytest
 ```
 
@@ -109,7 +110,22 @@ Final model per feature set, chosen on the validation set before any test-set us
 - With a lower uplift (likely buyers buy anyway), contacting everybody loses money, and the model contacts far fewer sessions. At uplift 0.5 it contacts 24.8% of sessions for EUR 1,775, while contacting everybody loses EUR 2,005.
 - Reference sets: A with PageValues (XGBoost) PR-AUC 0.768; C, session-start features only (logistic regression), 0.286.
 
-Details: `notebooks/04_evaluation.ipynb`, `reports/tables/stage4_*.csv`, figures 15 to 24. Deployment notes follow in Stage 7.
+Details: `notebooks/04_evaluation.ipynb`, `reports/tables/stage4_*.csv`, figures 15 to 24.
+
+**Stage 5, what signals a purchase (validation set).** These are **associations, not causes**: the model learned which session patterns go together with buying. It does not show that changing them would raise sales. Each driver below has a plausible confounder, and only an A/B test can show whether acting on it works.
+
+| Driver (main model, set B) | Drop in PR-AUC when shuffled | What goes with buying | Possible confounder |
+|---|---|---|---|
+| Product-page engagement (pages and time shuffled together) | 0.065 | longer time on product pages: model probability about 0.09 below 3 minutes, about 0.18 from 15 minutes | purchase intent; buying needs product pages |
+| Month | 0.063 | November: odds ratio 2.02 vs May in a logistic regression cross-check | season, Black Friday, campaigns |
+| Exit rate | 0.040 | low exit rates: probability 0.20 at 0, about 0.08 from 0.05 | partly mechanical: checkout pages have low exit rates |
+| Visitor type | 0.018 | new visitors: odds ratio 1.40 vs returning | month and campaign mix |
+
+- With PageValues (set A), shuffling that one column drops PR-AUC from 0.722 to 0.202: the model is almost a PageValues model, which is why the main set leaves it out.
+- Single-feature importance understates correlated pairs (page counts and their durations, Spearman 0.88 to 0.95), so the pairs are also measured together.
+- The random forest's built-in importance favours continuous columns; permutation importance on validation data is used instead.
+
+Details: `notebooks/05_explainability.ipynb`, `reports/tables/stage5_*.csv`, figures 25 to 30. Deployment notes follow in Stage 7.
 
 ## Timeline
 
