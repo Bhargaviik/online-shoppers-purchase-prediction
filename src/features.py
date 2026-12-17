@@ -5,6 +5,7 @@ from imblearn.over_sampling import SMOTENC
 from imblearn.pipeline import Pipeline
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
@@ -86,15 +87,17 @@ class RareCategoryGrouper(BaseEstimator, TransformerMixin):
 
 
 def build_pipeline(features: list[str], estimator, *, scale: bool, smote: bool,
-                   min_frequency: float, seed: int) -> Pipeline:
+                   min_frequency: float, seed: int, pca: bool = False) -> Pipeline:
     """prep (numeric transform + rare grouping) -> optional SMOTENC -> one-hot -> estimator.
 
     scale=True: log1p + standardise numeric columns (logistic regression; also needed for
     SMOTE's distance-based neighbours). scale=False: numeric columns untouched (trees).
     SMOTENC sits inside the pipeline, so it only resamples the data passed to fit().
+    pca=True: the scaled numeric columns are replaced by their principal components
+    (n_components is tuned as encode__pca__n_components); one-hot categories are kept.
     """
     log_num, plain_num, cat = split_columns(features)
-    scale = scale or smote  # SMOTE needs comparable scales; trees are unaffected by monotone transforms
+    scale = scale or smote or pca  # SMOTE and PCA need comparable scales; trees are unaffected by monotone transforms
     if scale:
         num_steps = [("log", Pipeline([("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
                                        ("scale", StandardScaler())]), log_num),
@@ -103,8 +106,12 @@ def build_pipeline(features: list[str], estimator, *, scale: bool, smote: bool,
         num_steps = [("num", "passthrough", log_num + plain_num)]
     prep = ColumnTransformer(num_steps + [("cat", RareCategoryGrouper(min_frequency), cat)],
                              verbose_feature_names_out=False).set_output(transform="pandas")
-    encode = ColumnTransformer([("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat)],
-                               remainder="passthrough", verbose_feature_names_out=False)
+    onehot = ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat)
+    if pca:
+        encode = ColumnTransformer([onehot, ("pca", PCA(random_state=seed), log_num + plain_num)],
+                                   remainder="drop", verbose_feature_names_out=False)
+    else:
+        encode = ColumnTransformer([onehot], remainder="passthrough", verbose_feature_names_out=False)
 
     steps = [("prep", prep)]
     if smote:

@@ -55,6 +55,17 @@ tuning:           # Stage 3 grid search (5-fold stratified CV on the training se
     learning_rate: [0.03, 0.1]
     max_depth: [3, 5]
     class_weight: [null, balanced]
+  # Stage 3 addendum: main set B only, same CV and validation scoring
+  svm_rbf:                              # CalibratedClassifierCV(SVC(kernel="rbf"), sigmoid, 3 inner folds)
+    estimator__C: [0.1, 1.0, 10.0]
+    estimator__gamma: [scale, 0.01]     # scale = 1 / (n_features x variance of X)
+    estimator__class_weight: [null, balanced]
+  lda:                                  # LinearDiscriminantAnalysis(solver="lsqr")
+    shrinkage: [null, auto, 0.1, 0.5]   # null = no shrinkage; auto = Ledoit-Wolf
+  pca_logistic_regression:              # PCA on the scaled numeric columns, one-hot categories kept
+    encode__pca__n_components: [2, 4, 6, 9]   # 9 = all numeric columns of set B (rotation only)
+    alpha: [1.0, 10.0]
+    class_weight: [null, balanced]
 
 paths:
   models: models
