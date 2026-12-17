@@ -34,6 +34,30 @@ cv:               # cross-validation on the training set only
   top_k_share: 0.10        # recall when acting on the top 10% of scored sessions
   precision_target: 0.50   # recall reachable while at least 50% of contacted sessions buy
 
+tuning:           # Stage 3 grid search (5-fold stratified CV on the training set, scored by PR-AUC)
+  main_feature_set: B_no_pagevalues     # fixed before any test-set use; A and C are reference sets
+  logistic_regression:
+    alpha: [0.1, 1.0, 10.0, 100.0]      # regularisation strength = 1/C (scikit-learn 1.10 replaced C); C = 10, 1, 0.1, 0.01
+    class_weight: [null, balanced]
+  random_forest:
+    n_estimators: [200, 500]
+    max_depth: [8, 16, null]            # null = grow until leaves are pure
+    min_samples_leaf: [1, 5, 20]
+    class_weight: [null, balanced]
+  xgboost:
+    n_estimators: [400]                 # fixed; learning rate and depth vary
+    learning_rate: [0.03, 0.1]
+    max_depth: [3, 5]
+    subsample: [0.8]
+    scale_pos_weight: [1, balanced]     # xgboost's class weight; balanced = non-buyers / buyers in the training set
+  hist_gradient_boosting:
+    max_iter: [400]
+    learning_rate: [0.03, 0.1]
+    max_depth: [3, 5]
+    class_weight: [null, balanced]
+
 paths:
+  models: models
+  tables: reports/tables
   figures: reports/figures
   sql: sql
