@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stages 0 to 3 of 7 done, including the Stage 3 addendum). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 to 4 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -59,6 +59,7 @@ python -m jupyter nbconvert --to notebook --execute --inplace notebooks\01_data_
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\02_data_preparation.ipynb
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\03_modelling.ipynb   # about 3 to 9 minutes
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 notebooks\03b_modelling_addendum.ipynb   # about 12 minutes; one earlier run took about 41 because the RBF SVM search was slow
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\04_evaluation.ipynb   # about 2 minutes
 pytest
 ```
 
@@ -80,7 +81,7 @@ docs/PROJECT_LOG.md  stage-by-stage project log
 
 ## Limitations
 
-- **Placeholder economics.** The cost per intervention (EUR 5), the value per conversion (EUR 50) and the uplift rate (1.0) are my assumptions, not real shop data. Stage 4 tests how sensitive the results are to each.
+- **Placeholder economics.** The cost per intervention (EUR 5), the value per conversion (EUR 50) and the uplift rate (1.0) are my assumptions, not real shop data. Stage 4 tests how sensitive the results are to each (100 combinations).
 - **Likely buyers may buy anyway (uplift).** The model predicts *who will buy*, not *who will buy because of the intervention*. Acting on high scorers can spend budget on people who would have converted without it. The default `uplift_rate` of 1.0 ignores this; the sensitivity analysis varies it with illustrative values. Measuring real uplift needs a controlled experiment (a randomised holdout group).
 - **End-of-session totals.** The page counts, durations and rates in feature sets A and B are totals at the end of the session. A live model scoring a visit in progress would only see partial counts, so offline scores for A and B are likely higher than what live scoring would achieve.
 - **PageValues leakage risk.** PageValues is credited from completed transactions and probably contains part of the outcome. It is excluded from the main feature set B and kept only in the reference set A.
@@ -94,7 +95,21 @@ Final model per feature set, chosen on the validation set before any test-set us
 - Reference set A (all features): XGBoost, validation PR-AUC 0.7221.
 - Reference set C (session-start features only): logistic regression, validation PR-AUC 0.2389.
 
-Test-set evaluation and the business case follow in Stage 4. Deployment notes follow in Stage 7.
+**Stage 4, test set (used once; threshold and calibration chosen on training and validation data only).** Money values are placeholders (cost EUR 5 per contact, value EUR 50 per conversion, uplift 1.0).
+
+| Main model: set B, random forest | Test | 95% bootstrap interval |
+|---|---|---|
+| PR-AUC (random: 0.156) | 0.376 | 0.329 to 0.436 |
+| Precision in the top 10% of sessions | 0.457 | 0.380 to 0.533 |
+| Profit, contacting sessions with calibrated P ≥ 0.08 | EUR 7,665 | EUR 6,290 to 9,045 |
+| Profit minus "contact everybody" (EUR 5,145) | +EUR 2,520 | +EUR 2,075 to +2,925 |
+
+- Contacting the top 10% of sessions by score reaches 29.4% of all buyers (2.9 times random); the top 20% reaches 51.0%.
+- The model skips the 37% least likely sessions and still reaches 94% of buyers.
+- With a lower uplift (likely buyers buy anyway), contacting everybody loses money, and the model contacts far fewer sessions. At uplift 0.5 it contacts 24.8% of sessions for EUR 1,775, while contacting everybody loses EUR 2,005.
+- Reference sets: A with PageValues (XGBoost) PR-AUC 0.768; C, session-start features only (logistic regression), 0.286.
+
+Details: `notebooks/04_evaluation.ipynb`, `reports/tables/stage4_*.csv`, figures 15 to 24. Deployment notes follow in Stage 7.
 
 ## Timeline
 

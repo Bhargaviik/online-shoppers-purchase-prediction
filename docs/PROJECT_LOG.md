@@ -383,3 +383,172 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - Precision, recall, F1, ROC-AUC, PR-AUC, confusion matrix, calibration curve, lift and cumulative gain.
   - Bootstrap 95% confidence intervals.
   - Sensitivity to cost, value and uplift.
+
+### Stage 4: Evaluation, 2026-12-17
+- What I did:
+  - Evaluated the three final models declared in Stage 3b, trained on the training set only:
+    - B random forest (main set, headline);
+    - A XGBoost and C logistic regression (reference sets).
+  - **Calibration (training data only).**
+    - 5-fold out-of-fold scores of each final pipeline on the training set.
+    - Compared no calibration, sigmoid and isotonic by Brier score on a second 5-fold split of those out-of-fold scores.
+    - Fitted the chosen calibrator on all out-of-fold scores. The final model itself is unchanged.
+    - Checked that this gives exactly the same probabilities as scikit-learn's `CalibratedClassifierCV(cv=5, ensemble=False)` (largest difference 0.0 for B and C).
+    - Reported the Brier score and calibration curves before and after, on validation.
+  - **Threshold (validation).** Chose the profit-maximising threshold on calibrated probabilities on the validation set, from a grid of 0 to 1 in steps of 0.005, with the placeholder economics from `config.yaml`. Also chose a threshold for each of the 100 sensitivity combinations (5 costs × 5 values × 4 uplift rates) for the main model, on validation.
+  - **Freeze.** Wrote every decision to `reports/tables/stage4_frozen_decisions.json` and `models/final_models.json` before the test set was used. The calibration methods, the 3 thresholds and the 100 sensitivity thresholds are all in it.
+  - **Test (once).** Evaluated on the test set once:
+    - at the frozen threshold: precision, recall, F1 and the confusion matrix;
+    - threshold-free: ROC-AUC, PR-AUC, and recall and precision in the top 10%;
+    - the Brier score and calibration curve;
+    - cumulative gain and lift;
+    - profit against contacting nobody, contacting everybody, and contacting a random share of the same size;
+    - a budget view (profit when only the top X% are contacted);
+    - bootstrap 95% confidence intervals (1,000 resamples, seed 42) for PR-AUC, precision in the top 10%, total profit, and profit minus "contact everybody";
+    - the sensitivity heatmaps.
+  - **Dry run.** Before the real run, I ran a copy of the notebook in which the validation set stood in for the test set, to catch code errors without seeing test results. That copy (`notebooks/_dryrun_04.ipynb`) was deleted and never committed. The real notebook was then run once.
+  - Added `src/calibration.py`, `src/business.py`, gain/lift and bootstrap helpers in `src/evaluation.py`, and `tests/test_business.py` (7 tests). All 18 tests pass.
+- Why:
+  - CRISP-DM evaluation: one honest estimate of how the chosen models and decisions perform on unseen data, translated into the business question of whom to contact.
+  - Calibration comes first, because the profit formula multiplies the probability by money. The set-B random forest's raw probabilities were inflated by balanced class weights.
+- Files created or changed:
+  - Code and config:
+    - `src/calibration.py`, `src/business.py`, `tests/test_business.py` (all new).
+    - `src/evaluation.py` (`gain_table`, `bootstrap`, `percentile_ci`).
+    - `config.yaml` (new `evaluation` section: calibration_folds 5, calibration_bins 10, threshold_step 0.005, bootstrap_resamples 1000, ci_level 0.95, budget_shares).
+  - Notebook: `notebooks/04_evaluation.ipynb` (new).
+  - Figures (all new):
+    - `reports/figures/15_calibration_validation_before_after.png`
+    - `16_profit_curve_validation_set_b.png`
+    - `17_confusion_matrices_test.png`
+    - `18_calibration_test.png`
+    - `19_cumulative_gain_and_lift_test.png`
+    - `20_profit_test_vs_alternatives_set_b.png`
+    - `21_budget_view_test_set_b.png`
+    - `22_sensitivity_test_profit_set_b.png`
+    - `23_sensitivity_threshold_set_b.png`
+    - `24_sensitivity_advantage_set_b.png`
+  - Tables (all new):
+    - `reports/tables/stage4_calibration_training_cv.csv`
+    - `stage4_calibration_validation.csv`
+    - `stage4_threshold_validation.csv`
+    - `stage4_profit_curve_validation_main.csv`
+    - `stage4_frozen_decisions.json`
+    - `stage4_test_metrics.csv`
+    - `stage4_bootstrap_ci_test.csv`
+    - `stage4_gain_lift_test.csv`
+    - `stage4_budget_view_test_main.csv`
+    - `stage4_sensitivity.csv`
+  - Models:
+    - `models/B_no_pagevalues__random_forest__calibrator_sigmoid.joblib` (544 bytes, new).
+    - `models/C_session_start__logistic_regression__calibrator_sigmoid.joblib` (544 bytes, new).
+    - `models/final_models.json` (calibration, threshold and calibrator file added).
+  - Documentation: `README.md` (status, run step, Stage 4 results), `CLAUDE.md` (status), `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - **Calibration, training-CV Brier score (none / sigmoid / isotonic):**
+    - B 0.1684 / 0.1130 / 0.1133 → **sigmoid**.
+    - A 0.0691 / 0.0692 / 0.0692 → **none**.
+    - C 0.2214 / 0.1241 / 0.1242 → **sigmoid**.
+    - Time for the out-of-fold scores: B 30.7 s, A 5.5 s, C 1.3 s.
+  - **Validation, before → after calibration:**
+    - B: Brier 0.1739 → 0.1172; log loss 0.5084 → 0.3695; mean predicted 0.3727 → 0.1579 (actual 0.1562).
+    - C: Brier 0.2286 → 0.1274; mean predicted 0.4605 → 0.1573.
+    - A: unchanged, 0.0742.
+    - Reference: always predicting the training buyer share scores 0.1318.
+    - PR-AUC is unchanged by calibration (B 0.3481, A 0.7221, C 0.2389).
+  - **Thresholds chosen on validation** (break-even 0.10 with cost 5, value 50, uplift 1.0):
+
+    | Set | Threshold | Contacted (validation) | Profit (validation) | Profit at 0.10 | Contact everybody |
+    |---|---|---|---|---|---|
+    | B | 0.080 | 62.53% | EUR 7,675 | EUR 7,560 | EUR 5,145 |
+    | A | 0.110 | 29.11% | EUR 9,835 | EUR 9,710 | EUR 5,145 |
+    | C | 0.085 | 75.75% | EUR 5,915 | EUR 5,825 | EUR 5,145 |
+
+  - **Test set** (1,831 sessions, 286 buyers, random PR-AUC 0.1562):
+
+    | Metric | B random forest | A XGBoost | C logistic regression |
+    |---|---|---|---|
+    | Contacted | 1,157 (63.19%) | 550 (30.04%) | 1,393 (76.08%) |
+    | TP / FP / FN / TN | 269 / 888 / 17 / 657 | 262 / 288 / 24 / 1,257 | 261 / 1,132 / 25 / 413 |
+    | Precision | 0.2325 | 0.4764 | 0.1874 |
+    | Recall | 0.9406 | 0.9161 | 0.9126 |
+    | F1 | 0.3728 | 0.6268 | 0.3109 |
+    | ROC-AUC | 0.7872 | 0.9404 | 0.6986 |
+    | PR-AUC | 0.3758 | 0.7679 | 0.2858 |
+    | Recall top 10% | 0.2937 | 0.5280 | 0.2238 |
+    | Precision top 10% | 0.4565 | 0.8207 | 0.3478 |
+    | Brier raw → calibrated | 0.1705 → 0.1131 | 0.0657 (no calibration) | 0.2244 → 0.1231 |
+    | Profit | EUR 7,665 | EUR 10,350 | EUR 6,085 |
+
+    - Simple alternatives on test: contact nobody EUR 0; contact everybody EUR 5,145; random share of the same size (expected) EUR 3,251.10 for B, EUR 1,545.47 for A, EUR 3,914.25 for C.
+  - **Bootstrap 95% CIs on test** (1,000 resamples, seed 42; percentile method):
+
+    | Statistic | B | A | C |
+    |---|---|---|---|
+    | PR-AUC | 0.3292 to 0.4360 | 0.7190 to 0.8175 | 0.2480 to 0.3376 |
+    | Precision top 10% | 0.3804 to 0.5326 | 0.7554 to 0.8804 | 0.2772 to 0.4186 |
+    | Profit (EUR) | 6,289.75 to 9,045.38 | 9,034.25 to 11,705.13 | 4,714.75 to 7,520.00 |
+    | Profit minus contact everybody (EUR) | 2,074.88 to 2,925.00 | 4,700.00 to 5,710.13 | 415.00 to 1,400.00 |
+
+    - "Contact everybody" itself: EUR 3,695 to 6,645.
+    - The profit difference to "contact everybody" was above 0 in 100% of resamples for all three models.
+  - **Business reading for B.** The model leaves out 674 sessions (saves EUR 3,370 in contacts) and loses 17 buyers (EUR 850), for a net +EUR 2,520 (+49% over contacting everybody).
+  - **Gain and lift on test, B:**
+
+    | Top X% contacted | Buyers captured | Lift |
+    |---|---|---|
+    | 5% | 17.13% | 3.43 |
+    | 10% | 29.37% | 2.94 |
+    | 20% | 51.05% | 2.55 |
+    | 30% | 65.03% | 2.17 |
+    | 50% | 83.92% | 1.68 |
+
+  - **Budget view on test, B (top X% → profit; random expected in brackets):**
+    - 5% → EUR 1,990 (257);
+    - 10% → EUR 3,280 (515);
+    - 20% → EUR 5,465 (1,029);
+    - 30% → EUR 6,550 (1,544);
+    - 50% → EUR 7,420 (2,573);
+    - 60% → EUR 7,755 (3,087), the highest of the listed shares;
+    - 100% → EUR 5,145.
+  - **Sensitivity (main model, 100 combinations, all placeholder values):**
+    - Validation-chosen thresholds range from 0.020 to 1.000.
+    - Versus the better of "contact everybody" and "contact nobody" on test: the model is ahead in 59 combinations, equal in 22 (threshold 1.000: nobody contacted), and behind in 19, by at most EUR 147.50.
+      - 17 of those 19 are strict thresholds (0.600 or 0.625) that contact 0.98% to 1.37% of test sessions, which then lose a little.
+      - 2 are cost EUR 1 with value 75 or 100 at uplift 1.0 (−EUR 17, −EUR 111), where contacting everybody is marginally better.
+    - Contacting everybody is profitable in only 36 of 100 combinations. By uplift (combinations where the model is ahead / where everybody is profitable): 1.0 → 21 / 17; 0.5 → 19 / 11; 0.25 → 13 / 6; 0.1 → 6 / 2.
+    - Largest advantage: EUR 8,970 (uplift 1.0, cost 15, value 100).
+    - At cost 5 and value 50:
+
+      | Uplift | Threshold | Contacted (test) | Model profit | Contact everybody |
+      |---|---|---|---|---|
+      | 1.0 | 0.080 | 63.19% | EUR 7,665 | EUR 5,145 |
+      | 0.5 | 0.235 | 24.85% | EUR 1,775 | −EUR 2,005 |
+      | 0.25 | 0.480 | 4.53% | EUR 110 | −EUR 5,580 |
+      | 0.1 | 1.000 | nobody | EUR 0 | −EUR 7,725 |
+
+  - Test scores are higher than validation (B PR-AUC 0.3758 vs 0.3481). The validation value lies inside the test CI, which is consistent with sampling noise. Nothing was changed.
+- Decisions made and alternatives rejected:
+  - **No refit on training plus validation** (as decided). Rejected because the threshold and calibrator chosen on validation would then belong to a different model than the one tested. Mentioned in the notebook as an option not taken.
+  - **Calibration on training out-of-fold scores, keeping the final model unchanged** (`ensemble=False`).
+    - Rejected: `ensemble=True`, which averages 5 refitted copies and would no longer be the declared final model.
+    - Rejected: calibrating on validation, which would leave no clean data for choosing the threshold.
+  - **Method choice by training-CV Brier score** among none, sigmoid and isotonic (on an exact tie, the simpler one). Sigmoid won for B and C by 0.0003 and 0.0001 over isotonic; for A, no calibration was best. Rejected: choosing by validation Brier score, which would use validation twice.
+  - **Threshold choice.** Profit-maximising on validation using the actual outcomes; on a tie, the highest threshold (fewer contacts for the same profit). Rejected: simply using the theoretical break-even 0.10. It is reported for comparison (EUR 115 less on validation for B), but the brief asked for the profit-maximising threshold.
+  - **Calibrated vs raw scores.** Ranking metrics (PR-AUC, ROC-AUC, top-k, gain, lift, budget view) use the raw scores; the calibration is monotone, so the order is the same, and raw scores avoid ties at top-k cut-offs. Probability metrics and the threshold use calibrated probabilities.
+  - **Baselines.** "Random X%" is reported as its expected value (X × profit of contacting everybody), not one random draw. Rejected: a single random draw, which would add noise.
+  - **Bootstrap.** Paired: the same resampled sessions for the model and for "contact everybody", so their difference has its own interval. The threshold and calibration stay fixed in every resample.
+  - **Sensitivity** only for the main model B. A and C are references. Thresholds per combination were chosen on validation and frozen before the test.
+  - **Dry run with validation standing in for test**, to debug the test-phase code without seeing test results. Rejected: debugging on the real test set.
+  - **Calibrators** saved as small separate files (544 bytes each) rather than full calibrated pipelines, which would duplicate the 9.18 MB random forest. The manifest records which calibrator belongs to which model.
+- Problems and how they were solved:
+  - `CalibratedClassifierCV` with a `FrozenEstimator` needs an estimator with `predict`. Added `predict` to the score pass-through estimator in `src/calibration.py`.
+  - A `\n` inside an f-string in the notebook builder was escaped one level too shallow, which gave a SyntaxError in the dry run. Fixed in the builder before the real run.
+  - Layout fixes after viewing the dry-run figures:
+    - figure 16: the annotation overlapped the title and curves;
+    - figure 19: the gain annotations sat on the curves;
+    - figure 21: the legend covered the label;
+    - figures 22 to 24: y labels overlapped between panels.
+    All fixed before the real run.
+  - The chosen threshold for B (0.080) sits below the break-even 0.10. The validation profit curve is flat around its peak (EUR 7,675 at 0.080 vs EUR 7,560 at 0.10), so the exact maximum partly reflects noise; the rule was applied as declared.
+- Next step: Stage 5, explainability for the main model: feature importance and permutation importance (on validation), described as associations, not causes.
