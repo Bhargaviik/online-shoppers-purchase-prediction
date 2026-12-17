@@ -43,6 +43,24 @@ explainability:   # Stage 5, on the VALIDATION set only (the test set stays clos
   pdp_upper_quantile: 0.95
   ice_band: [0.10, 0.90]               # shaded 10th to 90th percentile of the individual (ICE) curves
 
+segmentation:     # Stage 6, k-means fitted on the TRAINING set only; validation sessions assigned afterwards
+  # Inputs (src/segments.py): page counts and durations (log1p + standardised), BounceRates, ExitRates (standardised).
+  # Never inputs: Revenue, PageValues. Profiling only: VisitorType, Month, TrafficType, Weekend, SpecialDay.
+  k_range: [2, 3, 4, 5, 6, 7, 8]
+  n_init: 10                         # k-means restarts per fit
+  stability_seeds: [42, 1, 2, 3, 4]  # adjusted Rand index between every pair of seeds
+  # k rule (no target used): the elbow k (largest bend in inertia) if its silhouette is within
+  # silhouette_tolerance of the best and it passes the checks; otherwise the best-silhouette k.
+  silhouette_tolerance: 0.03
+  min_segment_share: 0.05            # every segment at least 5% of training sessions
+  min_ari: 0.90                      # stability check
+  min_buyers_reliable: 30            # segments with fewer validation buyers are flagged unreliable
+  names:                             # marketing names, given from the behaviour profile (figure 32) only
+    1: One-page bouncers               # 1 product page, 0 s, bounce and exit rate 0.20
+    2: Quick browsers                  # 12 product pages, about 6 min, no account or info pages
+    3: Account-using shoppers          # 25 product pages, about 14 min, 3 administrative (account) pages
+    4: Engaged researchers             # 44 product pages, about 28 min, all read informational pages
+
 preprocessing:
   # Category levels below this share of TRAINING rows are grouped into "infrequent".
   # 0.01 = 1% (the Stage 1 definition of rare). Learned on training data only.

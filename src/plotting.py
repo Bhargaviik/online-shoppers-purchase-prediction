@@ -54,6 +54,22 @@ DIVERGING = LinearSegmentedColormap.from_list("turq_black_pink", [DARK_TURQUOISE
 SEQUENTIAL = LinearSegmentedColormap.from_list("black_magenta_pink", [BG, DEEP_MAGENTA, PINK, LIGHT_PINK])  # 0 to 1
 
 
+# Stage 6 segments: own colour order (pink, turquoise, light pink, light turquoise, dark turquoise),
+# each with its own line style, marker and hatch
+SEGMENTS = [
+    {"color": PINK,            "ls": "-",  "marker": "o", "hatch": ""},
+    {"color": TURQUOISE,       "ls": "--", "marker": "s", "hatch": "//"},
+    {"color": LIGHT_PINK,      "ls": ":",  "marker": "^", "hatch": ".."},
+    {"color": LIGHT_TURQUOISE, "ls": "-.", "marker": "D", "hatch": "xx"},
+    {"color": DARK_TURQUOISE,  "ls": (0, (5, 1)), "marker": "v", "hatch": "\\\\"},
+]
+
+
+def segment_style(i: int) -> dict:
+    """Fixed style of segment i (0-based)."""
+    return SEGMENTS[i % len(SEGMENTS)]
+
+
 def series(i: int) -> dict:
     """Style of the i-th series (colour, line style, marker, hatch)."""
     return SERIES[i % len(SERIES)]
