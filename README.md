@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stages 0 to 3 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 to 3 of 7 done, including the Stage 3 addendum). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -23,7 +23,7 @@ The project follows **CRISP-DM**: business understanding (this README and the no
 | 0 | Setup: environment, structure, config |
 | 1 | Data understanding, plus DuckDB funnel queries in `sql/` |
 | 2 | Data preparation: split, pipeline, leakage review, class imbalance |
-| 3 | Modelling: logistic regression, random forest, gradient boosting |
+| 3 | Modelling: logistic regression, random forest, gradient boosting; addendum: RBF SVM, LDA, PCA + logistic regression, and the final-model rule |
 | 4 | Evaluation on the test set, cost-based threshold, sensitivity |
 | 5 | Explainability |
 | 6 | Optional: segmentation |
@@ -57,7 +57,8 @@ Run the notebooks in order from VS Code (kernel: `.venv`), or from the command l
 ```powershell
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\01_data_understanding.ipynb
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\02_data_preparation.ipynb
-python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\03_modelling.ipynb   # about 9 minutes
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\03_modelling.ipynb   # about 3 to 9 minutes
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 notebooks\03b_modelling_addendum.ipynb   # about 12 minutes; one earlier run took about 41 because the RBF SVM search was slow
 pytest
 ```
 
@@ -72,7 +73,7 @@ src/                 reusable functions
 sql/                 DuckDB funnel queries
 reports/figures/     saved charts
 tests/               pytest tests
-models/              trained pipelines (small .joblib artifacts)
+models/              trained pipelines (.joblib); final_models.json names the final model per feature set
 reports/tables/      result tables (CSV)
 docs/PROJECT_LOG.md  stage-by-stage project log
 ```
@@ -87,7 +88,13 @@ docs/PROJECT_LOG.md  stage-by-stage project log
 
 ## Results and deployment
 
-Coming in later stages.
+Final model per feature set, chosen on the validation set before any test-set use (rule: highest validation PR-AUC; within 0.01 the simpler model, then the better-calibrated one). See `models/final_models.json`.
+
+- **Main set B (no PageValues): random forest**, validation PR-AUC 0.3481 (random ranking: 0.1562).
+- Reference set A (all features): XGBoost, validation PR-AUC 0.7221.
+- Reference set C (session-start features only): logistic regression, validation PR-AUC 0.2389.
+
+Test-set evaluation and the business case follow in Stage 4. Deployment notes follow in Stage 7.
 
 ## Timeline
 

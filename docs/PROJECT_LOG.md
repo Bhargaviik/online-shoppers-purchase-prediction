@@ -262,3 +262,124 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - Results caveat: on B, validation PR-AUC is lower than CV PR-AUC (random forest 0.3481 vs 0.3994; logistic regression 0.3026 vs 0.3532; XGBoost 0.3289 vs 0.3968). Likely reasons: only 286 validation buyers (noisy), and slight optimism from picking the best grid point. Both boosting models chose learning rate 0.03, the lowest value tried, on every set, so better settings may lie outside the small grid. The boosting depth grid has only two values (3 and 5).
   - Course topics still uncovered (proposals only): SVM and LDA as extra models, PCA as an optional dimensionality-reduction comparison.
 - Next step: Stage 4, evaluation on the held-out test set, used once: precision, recall, F1, ROC-AUC, PR-AUC, confusion matrix, calibration curve, lift and cumulative gain; cost-based threshold chosen on validation; sensitivity to cost, value and uplift.
+
+### Stage 3 addendum: chart palette, SVM, LDA and PCA on set B, final-model rule, 2026-12-17
+- What I did:
+  - **Chart palette.** Switched all charts to the pink and turquoise families only:
+    - Colours: pink `#FF2BD6` (buyers), turquoise `#00F5D4` (non-buyers), light pink `#FF9EEA`, deep magenta `#B0128F`, light turquoise `#A0FFF0`, dark turquoise `#00A896`.
+    - Removed orange, electric blue, lime and yellow everywhere.
+    - Restyled all 11 figures by re-running notebooks 01, 02 and 03.
+  - **New models.** Added three course methods on the main set B, with the Stage 3 protocol: 5-fold stratified CV on the training set (seed 42), grid search scored by PR-AUC, one validation score per tuned model.
+    - RBF support vector machine with sigmoid (Platt) calibration.
+    - Linear discriminant analysis.
+    - Logistic regression on PCA components of the scaled numeric columns.
+  - **Final-model rule.** Declared before any test-set use (in the notebook header and in `src/modeling.py`), then applied: "the final model for set B is the one with the highest validation PR-AUC among all tuned models. If two are within 0.01, choose the simpler or better-calibrated one and say so. Sets A and C get their own best model by the same rule, as reference."
+  - **Stage 3 reproduced.** Re-ran the Stage 3 grid searches (logistic regression, random forest, XGBoost) inside the new notebook, so every candidate has fitted probabilities for the Brier score. The CV and validation scores reproduce the Stage 3 tables exactly (largest difference 0.0).
+  - **Saved artifacts.** Saved the final models and a manifest. Built and ran `notebooks/03b_modelling_addendum.ipynb` twice: the second run picks up the wording and figure fixes, and its results are identical to the first. Added `tests/test_modeling.py`; all 11 tests pass.
+  - The test set was not used: the notebook deletes it right after the split.
+- Why:
+  - The palette was requested for one consistent visual identity.
+  - SVM, LDA and dimensionality reduction (PCA) are course topics not yet covered.
+  - A fixed, written selection rule prevents choosing the final model after seeing test results.
+  - Brier scores were needed because the rule's tie-break and the Stage 4 profit formula both depend on the quality of the probabilities.
+- Files created or changed:
+  - Code and config:
+    - `src/plotting.py`: new palette; `SERIES` styles (colour, line style, marker, hatch); `MODEL_ORDER` and `model_style`; `marks_at`; colour maps `DIVERGING` and `SEQUENTIAL`; `INK_ON_FILL`.
+    - `src/features.py`: `build_pipeline(..., pca=False)`.
+    - `src/modeling.py`: `ADDENDUM_MODELS`, `SCALED`, `TIER`, `make_pipeline`, `short_name`, `select_final`; the SVM and LDA estimators; prefix handling in `param_grid`.
+    - `config.yaml`: grids for `svm_rbf`, `lda` and `pca_logistic_regression`.
+    - `tests/test_modeling.py` (new).
+  - Notebooks: `notebooks/01_data_understanding.ipynb`, `02_data_preparation.ipynb` and `03_modelling.ipynb` (re-run); `notebooks/03b_modelling_addendum.ipynb` (new).
+  - Figures:
+    - Restyled: `reports/figures/01_…` to `11_…`.
+    - New: `reports/figures/12_pca_explained_variance_set_b.png`, `13_cv_pr_auc_set_b_all_models.png`, `14_validation_pr_curves_set_b_all_models.png`.
+  - Tables:
+    - New: `reports/tables/stage3b_cv_grid_all.csv` (32 grid points), `stage3b_cv_best.csv`, `stage3b_pca_explained_variance.csv`, `stage3b_validation_scores.csv`, `stage3b_final_models.csv`.
+    - Changed: `stage3_cv_best.csv` (timing column only).
+  - Models: `models/A_all__xgboost.joblib`, `models/C_session_start__logistic_regression.joblib` and `models/final_models.json` (all new).
+  - Documentation: `README.md`, `CLAUDE.md`, `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - Palette check:
+    - Notebook 01: text outputs identical before and after the restyle.
+    - Notebook 02: only `fit_seconds` differs.
+    - Notebook 03: only the search seconds differ.
+    - The three Stage 3 model files written by the re-run give identical validation probabilities to the committed ones, so the committed files were kept.
+  - Grids (set B):
+    - RBF SVM: `C` [0.1, 1, 10], `gamma` [scale, 0.01], `class_weight` [None, balanced] → 12 points.
+    - LDA (solver lsqr): `shrinkage` [None, auto, 0.1, 0.5] → 4 points.
+    - PCA + logistic regression: `n_components` [2, 4, 6, 9], `alpha` [1, 10], `class_weight` [None, balanced] → 16 points.
+  - Best CV PR-AUC (mean ± std):
+    - RBF SVM 0.3631 ± 0.0151 (C 10, gamma 0.01, balanced).
+    - PCA + logistic regression 0.3532 ± 0.0171 (9 components, alpha 10, None).
+    - LDA 0.3400 ± 0.0127 (shrinkage 0.1).
+    - For comparison, Stage 3 on B: random forest 0.3994, XGBoost 0.3968, HistGradientBoosting 0.3840, logistic regression 0.3532.
+  - Search time (saved run): SVM 86.0 s, LDA 0.5 s, PCA + logistic regression 1.7 s; the Stage 3 re-run took 587.9 s. In the first run the SVM search took 2,113.8 s with identical results.
+  - PCA on the 9 scaled numeric columns of B (training set):
+    - Explained variance per component: 0.4651, 0.1923, 0.1304, 0.1075, 0.0669, 0.0126, 0.0096, 0.0087, 0.0069.
+    - Cumulative: 2 components 0.6574; 5 components 0.9622.
+    - Best CV PR-AUC by number of components: 2 → 0.3413, 4 → 0.3469, 6 → 0.3516, 9 → 0.3532.
+  - Validation set B (PR-AUC / ROC-AUC / recall top 10% / precision top 10% / Brier):
+
+    | Model | PR-AUC | ROC-AUC | Recall top 10% | Precision top 10% | Brier |
+    |---|---|---|---|---|---|
+    | Random forest | 0.3481 | 0.7641 | 0.2448 | 0.3804 | 0.1739 |
+    | XGBoost | 0.3289 | 0.7527 | 0.2308 | 0.3587 | 0.1198 |
+    | RBF SVM | 0.3093 | 0.7436 | 0.2448 | 0.3804 | 0.1199 |
+    | PCA + logistic regression | 0.3026 | 0.7352 | 0.2238 | 0.3478 | 0.1206 |
+    | Logistic regression | 0.3026 | 0.7352 | 0.2238 | 0.3478 | 0.1206 |
+    | LDA | 0.2998 | 0.7234 | 0.2238 | 0.3478 | 0.1220 |
+
+    - Reference: always predicting the training buyer share gives a Brier score of 0.1318.
+    - Random PR-AUC is 0.1562.
+  - Validation Brier scores, sets A and C:
+    - A: random forest 0.0768, XGBoost 0.0742, logistic regression 0.0849.
+    - C: random forest 0.1263, XGBoost 0.2264, logistic regression 0.2286.
+  - **Final models (validation only; test set not used):**
+    - **B_no_pagevalues (main): random forest.** PR-AUC 0.3481, Brier 0.1739. Highest PR-AUC; the gap to the next model (XGBoost) is 0.0193, so no model is within 0.01.
+    - A_all (reference): XGBoost. PR-AUC 0.7221, Brier 0.0742. The random forest is higher (0.7242) but within 0.01. Both are tier 2, and XGBoost has the lower Brier score (0.0742 vs 0.0768).
+    - C_session_start (reference): logistic regression. PR-AUC 0.2389, Brier 0.2286. The random forest (0.2486) and XGBoost (0.2448) are within 0.01, so the simpler tier wins.
+  - Saved models (training-only fit):
+    - `models/A_all__xgboost.joblib`: 0.09 MB.
+    - `models/C_session_start__logistic_regression.joblib`: 0.003 MB.
+    - `models/B_no_pagevalues__random_forest.joblib`: 9.18 MB, kept from Stage 3 after checking it gives identical probabilities.
+    - `models/final_models.json`: names the final file per set, its parameters, validation scores and the reason.
+  - Figures:
+    - `12_pca_explained_variance_set_b.png`: variance per component and cumulative.
+    - `13_cv_pr_auc_set_b_all_models.png`: CV PR-AUC ± std, 7 models on B.
+    - `14_validation_pr_curves_set_b_all_models.png`: 6 validation PR curves on B, with PR-AUC and Brier in the legend.
+- Decisions made and alternatives rejected:
+  - **Palette details:**
+    - Several series differ by colour and by line style, marker and hatch, so they stay distinguishable without colour.
+    - Each model keeps the same style in every figure (`MODEL_ORDER`). The 7th model (PCA + logistic regression) reuses pink with its own dotted line, star marker and ring hatch, because the palette has 6 colours. Pink was chosen because the model is a logistic-regression variant.
+    - Heatmap: dark turquoise → black → pink (signed values). Correlation bars: pink (positive) and dark turquoise (negative).
+    - Black value labels on bright pink bars; white labels on black or faded bars.
+    - Rejected: keeping orange, blue, lime and yellow for "other" categories (that was the old palette).
+  - **RBF SVM instead of linear SVM.**
+    - A linear SVM would be a third linear model next to logistic regression and LDA. The RBF kernel adds a non-linear model that is not a tree ensemble.
+    - Time probe: one calibrated RBF fit on the training set took 5.4 s, so the grid fit the time box.
+    - Rejected: `SVC(probability=True)`, which is deprecated in scikit-learn 1.10. Used `CalibratedClassifierCV(SVC, method="sigmoid", cv=3)` instead; the calibration uses inner folds of the training data only.
+  - **LDA without class weights.** The priors only shift the intercept, which does not change the ranking, so PR-AUC is unaffected. Shrinkage was tuned because count and duration pairs are strongly correlated (Spearman 0.88 to 0.95).
+  - **PCA on the numeric columns only.** One-hot categories are passed on unchanged. Rejected: PCA on 0/1 indicators, which mixes unrelated categories. `n_components` = 9 was included as the "no reduction" reference.
+  - **How "simpler or better-calibrated" is applied**, fixed before results:
+    1. Simpler tier first: tier 1 is logistic regression, LDA and PCA + logistic regression; tier 2 is RBF SVM, random forest and XGBoost.
+    2. Then the lower validation Brier score.
+    - Rejected: Brier score first. That would let a complex model beat a simple one on calibration alone, although calibration can be fixed afterwards.
+    - Consequence in set C: logistic regression is chosen although its Brier score is the worst (0.2286, balanced weights). C is a reference set only.
+  - **Candidates per set:** the models carried to validation in Stage 3 (logistic regression, random forest, XGBoost), plus the three new models on B. HistGradientBoosting is not a candidate, because Stage 3 dropped it by CV on B (0.3840 vs 0.3968) before validation scoring.
+  - **Model files.** Kept the Stage 3 random forest files for A and C as Stage 3 artifacts; the manifest says which file is final. Rejected: deleting them, which would break the Stage 3 notebook's record. An existing model file is never rewritten if its predictions are identical, to keep the repository history small.
+  - **Stage 4 consequence (to apply there, not decided by test data):** the set-B random forest's probabilities must be calibrated on training data before the profit calculation, because its Brier score (0.1739) is worse than the base-rate reference (0.1318).
+- Problems and how they were solved:
+  - `SVC(probability=True)` raised a FutureWarning (deprecated in 1.9, removed in 1.11), which is treated as an error. Switched to `CalibratedClassifierCV`.
+  - The first SVM search took 2,113.8 s against my estimate of a few minutes; the second took 86.0 s with identical results. The cause is the machine state, not the code (not further identified). The notebook text reports both times.
+  - Figure 11 markers bunched up at low recall, and the "random" label was clipped. Fixed with `marks_at` (markers at recall 0.1 to 0.9) and a label in the empty lower-left corner.
+  - Figure 13 x labels overlapped. Fixed with line breaks, and the reference-line note moved to a footnote.
+  - The `select_final` reason text was ungrammatical ("it is lower Brier score"). Fixed, and the test was updated.
+  - Notebook 01 had garbled characters in two explanation cells ("CramÃ©r", "Ï", "Ã—"). They came from a mis-encoded builder script; re-encoded to "Cramér", "ρ" and "×".
+  - The notebook 02 summary quoted SMOTE fit-time ratios from one run, and they changed in the re-run (now 6.6 to 9.3 times for logistic regression and 1.8 to 2.2 times for the random forest). Reworded to the range over both runs: 6.6 to 12.3 times and 1.8 to 2.4 times as long as no handling.
+- Next step: Stage 4, evaluation on the held-out test set, used once.
+  - Final models from `models/final_models.json`, trained on the training set only.
+  - Probability calibration on training data.
+  - Threshold chosen on validation.
+  - Precision, recall, F1, ROC-AUC, PR-AUC, confusion matrix, calibration curve, lift and cumulative gain.
+  - Bootstrap 95% confidence intervals.
+  - Sensitivity to cost, value and uplift.
