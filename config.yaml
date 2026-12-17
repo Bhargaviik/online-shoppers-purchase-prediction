@@ -32,6 +32,17 @@ evaluation:       # Stage 4
   ci_level: 0.95
   budget_shares: [0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
 
+explainability:   # Stage 5, on the VALIDATION set only (the test set stays closed after Stage 4)
+  permutation_repeats: 20              # shuffles per feature; scored by PR-AUC drop
+  groups:                              # strongly correlated pairs, also permuted together
+    Administrative_pages_and_time: [Administrative, Administrative_Duration]
+    Informational_pages_and_time: [Informational, Informational_Duration]
+    ProductRelated_pages_and_time: [ProductRelated, ProductRelated_Duration]
+  pdp_top_numeric: 4                   # partial dependence for the most important numeric features
+  pdp_grid_points: 30                  # quantile grid from the minimum to the 95th percentile
+  pdp_upper_quantile: 0.95
+  ice_band: [0.10, 0.90]               # shaded 10th to 90th percentile of the individual (ICE) curves
+
 preprocessing:
   # Category levels below this share of TRAINING rows are grouped into "infrequent".
   # 0.01 = 1% (the Stage 1 definition of rare). Learned on training data only.
