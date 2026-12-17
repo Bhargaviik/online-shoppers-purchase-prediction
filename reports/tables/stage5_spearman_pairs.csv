@@ -1,0 +1,4 @@
+group,feature_1,feature_2,spearman_train,share_both_zero_train
+Administrative_pages_and_time,Administrative,Administrative_Duration,0.9411831780362934,0.4636544539388973
+Informational_pages_and_time,Informational,Informational_Duration,0.9509886296324269,0.7870771391782746
+ProductRelated_pages_and_time,ProductRelated,ProductRelated_Duration,0.8781131306439123,0.0032775371649303524

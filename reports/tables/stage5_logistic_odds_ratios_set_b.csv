@@ -1,0 +1,52 @@
+feature,term,kind,coefficient,odds_ratio,unit,n_train_level,direction
+Month,Month: Aug vs May,category,0.27340653339769616,1.3144344977439708,level Aug instead of May,306,higher odds
+Month,Month: Dec vs May,category,-0.18768100334000848,0.8288790747206387,level Dec instead of May,1178,lower odds
+Month,Month: Feb vs May,category,-0.2996709862331192,0.7410620001762841,level Feb instead of May,131,lower odds
+Month,Month: Jul vs May,category,0.2996143755643175,1.3493383693883712,level Jul instead of May,297,higher odds
+Month,Month: Jun vs May,category,0.05409774998999045,1.0555877808071497,level Jun instead of May,198,higher odds
+Month,Month: Mar vs May,category,-0.29700652508435443,0.7430391639528983,level Mar instead of May,1311,lower odds
+Month,Month: Nov vs May,category,0.702150682809171,2.018088311383585,level Nov instead of May,2090,higher odds
+Month,Month: Oct vs May,category,0.4222265902458519,1.5253541158921335,level Oct instead of May,376,higher odds
+Month,Month: Sep vs May,category,0.2202592323389007,1.2463997958453727,level Sep instead of May,302,higher odds
+Weekend,Weekend: True vs False,category,0.045232406651803836,1.0462709919929942,level True instead of False,2001,higher odds
+SpecialDay,SpecialDay,numeric,-0.10827747343030357,0.897378563173772,+1 SD = 0.1997,8543,lower odds
+VisitorType,VisitorType: New_Visitor vs Returning_Visitor,category,0.3384975031462006,1.402838246267423,level New_Visitor instead of Returning_Visitor,1173,higher odds
+VisitorType,VisitorType: infrequent vs Returning_Visitor,category,0.25925066513992784,1.2959586157647196,level infrequent instead of Returning_Visitor,59,higher odds
+OperatingSystems,OperatingSystems: 1 vs 2,category,-0.22403716172251392,0.7992854309940582,level 1 instead of 2,1793,lower odds
+OperatingSystems,OperatingSystems: 3 vs 2,category,-0.4204392583115718,0.6567582699169713,level 3 instead of 2,1779,lower odds
+OperatingSystems,OperatingSystems: 4 vs 2,category,0.022097423939025918,1.0223433803379982,level 4 instead of 2,343,higher odds
+OperatingSystems,OperatingSystems: infrequent vs 2,category,-0.03796480440046218,0.9627468247466148,level infrequent instead of 2,78,lower odds
+Browser,Browser: 1 vs 2,category,0.1330778503290569,1.1423389263306216,level 1 instead of 2,1713,higher odds
+Browser,Browser: 10 vs 2,category,0.12769537616567417,1.1362068342917147,level 10 instead of 2,108,higher odds
+Browser,Browser: 4 vs 2,category,0.14481771371197436,1.1558288593113892,level 4 instead of 2,484,higher odds
+Browser,Browser: 5 vs 2,category,0.11169617377139944,1.1181730787208983,level 5 instead of 2,356,higher odds
+Browser,Browser: 6 vs 2,category,-0.11370796004550189,0.8925185689081007,level 6 instead of 2,125,lower odds
+Browser,Browser: 8 vs 2,category,0.2543845328969957,1.2896676285606907,level 8 instead of 2,97,higher odds
+Browser,Browser: infrequent vs 2,category,0.023940966501492043,1.0242298522344357,level infrequent instead of 2,165,higher odds
+Region,Region: 2 vs 1,category,0.0831964498662024,1.0867552805087333,level 2 instead of 1,791,higher odds
+Region,Region: 3 vs 1,category,-0.09616230853457494,0.908316576571212,level 3 instead of 1,1703,lower odds
+Region,Region: 4 vs 1,category,-0.12625588927412704,0.8813892798615218,level 4 instead of 1,815,lower odds
+Region,Region: 5 vs 1,category,0.016866168938527146,1.0170092057955948,level 5 instead of 1,217,higher odds
+Region,Region: 6 vs 1,category,-0.009198978119346578,0.9908432030395977,level 6 instead of 1,546,lower odds
+Region,Region: 7 vs 1,category,-0.13070889995489918,0.8774731696957209,level 7 instead of 1,524,lower odds
+Region,Region: 8 vs 1,category,-0.12318181287821373,0.8841029066534208,level 8 instead of 1,297,lower odds
+Region,Region: 9 vs 1,category,-0.16734383452600773,0.8459087087089658,level 9 instead of 1,346,lower odds
+TrafficType,TrafficType: 1 vs 2,category,-0.3126237927295909,0.7315250658565648,level 1 instead of 2,1675,lower odds
+TrafficType,TrafficType: 10 vs 2,category,0.16029728714950148,1.173859792555935,level 10 instead of 2,308,higher odds
+TrafficType,TrafficType: 11 vs 2,category,0.07813952860474609,1.0812735167304695,level 11 instead of 2,176,higher odds
+TrafficType,TrafficType: 13 vs 2,category,-0.7630745854004855,0.4662307548204638,level 13 instead of 2,497,lower odds
+TrafficType,TrafficType: 20 vs 2,category,0.4366751984234448,1.5475533476499879,level 20 instead of 2,136,higher odds
+TrafficType,TrafficType: 3 vs 2,category,-0.4668774956674727,0.6269568906435121,level 3 instead of 2,1436,lower odds
+TrafficType,TrafficType: 4 vs 2,category,-0.07659432542014684,0.9262655397818609,level 4 instead of 2,755,lower odds
+TrafficType,TrafficType: 5 vs 2,category,0.11006249022050034,1.1163478291012277,level 5 instead of 2,163,higher odds
+TrafficType,TrafficType: 6 vs 2,category,-0.30156777200338064,0.7396576965720483,level 6 instead of 2,325,lower odds
+TrafficType,TrafficType: 8 vs 2,category,0.27085226537770735,1.3110813639662675,level 8 instead of 2,249,higher odds
+TrafficType,TrafficType: infrequent vs 2,category,-0.17120809398669729,0.8426462056174525,level infrequent instead of 2,120,lower odds
+Administrative,Administrative,numeric,0.016086987628225295,1.0162170798749668,+1 SD of log(1+x) = 0.868: (1+x) times 2.38,8543,higher odds
+Informational,Informational,numeric,0.010718911873670908,1.0107765652191247,+1 SD of log(1+x) = 0.497: (1+x) times 1.64,8543,higher odds
+ProductRelated,ProductRelated,numeric,-0.1320432620530125,0.8763030835888576,+1 SD of log(1+x) = 1.109: (1+x) times 3.03,8543,lower odds
+Administrative_Duration,Administrative_Duration,numeric,0.0697391220091639,1.0722284239675817,+1 SD of log(1+x) = 2.370: (1+x) times 10.69,8543,higher odds
+Informational_Duration,Informational_Duration,numeric,0.0315018036765085,1.0320032369939625,+1 SD of log(1+x) = 1.822: (1+x) times 6.18,8543,higher odds
+ProductRelated_Duration,ProductRelated_Duration,numeric,0.5936952172155449,1.8106668760291034,+1 SD of log(1+x) = 1.947: (1+x) times 7.01,8543,higher odds
+BounceRates,BounceRates,numeric,0.08462595287134142,1.0883099113580688,+1 SD = 0.0447,8543,higher odds
+ExitRates,ExitRates,numeric,-1.0545653670817532,0.34834379608953425,+1 SD = 0.0457,8543,lower odds
