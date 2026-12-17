@@ -1,5 +1,6 @@
-"""Ranking metrics for imbalanced targets and cross-validation helpers."""
+"""Ranking metrics for imbalanced targets, gain and lift, bootstrap, and cross-validation helpers."""
 import numpy as np
+import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 
 
@@ -46,3 +47,35 @@ def make_scorers(top_k_share: float, precision_target: float) -> dict:
         f"recall_top{int(top_k_share * 100)}pct": lambda est, X, y: recall_at_top_k(y, proba(est, X), top_k_share),
         f"recall_at_p{int(precision_target * 100)}": lambda est, X, y: recall_at_precision(y, proba(est, X), precision_target),
     }
+
+
+def gain_table(y_true, scores, shares) -> pd.DataFrame:
+    """Cumulative gain and lift: contacting the top X% of sessions captures Y% of all buyers;
+    lift = Y / X (how many times better than contacting at random)."""
+    y_true = np.asarray(y_true)
+    rows = []
+    for share in shares:
+        k = int(np.ceil(share * len(y_true)))
+        top = np.argsort(-np.asarray(scores), kind="stable")[:k]
+        captured = float(y_true[top].sum() / y_true.sum()) if k else 0.0
+        rows.append({"contacted_share": share, "contacted": k, "buyers_captured": int(y_true[top].sum()),
+                     "buyers_captured_share": captured, "lift": captured / share if share else np.nan})
+    return pd.DataFrame(rows)
+
+
+def bootstrap(stats: dict, n_rows: int, n_resamples: int, seed: int) -> pd.DataFrame:
+    """Resample row indices with replacement and evaluate each statistic on every resample.
+    `stats` maps a name to a function of an index array. Returns one row per resample."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_resamples):
+        idx = rng.integers(0, n_rows, n_rows)
+        out.append({name: fn(idx) for name, fn in stats.items()})
+    return pd.DataFrame(out)
+
+
+def percentile_ci(samples, level: float = 0.95) -> tuple[float, float]:
+    """Percentile confidence interval from bootstrap samples."""
+    a = (1 - level) / 2
+    lo, hi = np.percentile(np.asarray(samples, dtype=float), [100 * a, 100 * (1 - a)])
+    return float(lo), float(hi)

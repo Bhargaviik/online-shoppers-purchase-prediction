@@ -24,6 +24,14 @@ sensitivity:      # ranges used only in the Stage 4 sensitivity analysis
   value_per_conversion: [20, 35, 50, 75, 100]      # ASSUMPTION
   uplift_rate: [1.0, 0.5, 0.25, 0.1]               # ASSUMPTION, illustrative values only
 
+evaluation:       # Stage 4
+  calibration_folds: 5                 # cross-validated calibration on the training set only
+  calibration_bins: 10                 # calibration curves, equal-count (quantile) bins
+  threshold_step: 0.005                # threshold grid 0, 0.005, ..., 1
+  bootstrap_resamples: 1000
+  ci_level: 0.95
+  budget_shares: [0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
+
 preprocessing:
   # Category levels below this share of TRAINING rows are grouped into "infrequent".
   # 0.01 = 1% (the Stage 1 definition of rare). Learned on training data only.
