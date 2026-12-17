@@ -211,3 +211,54 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - SVM and LDA: not yet covered; proposed as extra models.
   - Cluster analysis: Stage 6 (optional k-means segmentation).
 - Next step: Stage 3, modelling.
+
+### Stage 3: Modelling, 2026-12-17
+- What I did:
+  - Fixed the main feature set before any test-set use: **B_no_pagevalues** (all features except PageValues). A_all and C_session_start are reference sets. A feature set is never chosen by test-set results.
+  - Grid search with 5-fold stratified cross-validation (seed 42) on the **training set only** (8,543 rows, 1,336 buyers), scored by PR-AUC, for 4 models on all 3 feature sets: logistic regression (baseline), random forest, XGBoost and HistGradientBoostingClassifier. 180 grid points in total.
+  - Kept the better boosting implementation by CV PR-AUC on the main set B (XGBoost), and reported both.
+  - Scored each selected model (logistic regression, random forest, XGBoost) **once** on the validation set (1,831 rows, 286 buyers), for each feature set. The test set was not used: the notebook deletes it right after the split.
+  - Saved the best pipeline per feature set (by validation PR-AUC) and the result tables as small artifacts that do not need `data/raw/`.
+  - Built and ran `notebooks/03_modelling.ipynb` (search about 9 minutes). Added `src/modeling.py`, ranking metrics in `src/evaluation.py`, and `tests/test_evaluation.py`; all 6 tests pass.
+- Why: CRISP-DM modelling. Tune each model fairly with cross-validation on the training data, compare models on data none of them was tuned on (validation), and keep the test set for one final, honest estimate in Stage 4.
+- Files created or changed: `config.yaml` (new `tuning` section; `paths.models`, `paths.tables`), `src/modeling.py` (new), `src/evaluation.py` (`precision_at_top_k`, `ranking_report`), `tests/test_evaluation.py` (new), `notebooks/03_modelling.ipynb` (new), `reports/figures/10_cv_pr_auc_by_model.png`, `reports/figures/11_validation_pr_curves_main_set.png`, `reports/tables/stage3_cv_grid_all.csv`, `reports/tables/stage3_cv_best.csv`, `reports/tables/stage3_validation_scores.csv`, `models/A_all__random_forest.joblib`, `models/B_no_pagevalues__random_forest.joblib`, `models/C_session_start__random_forest.joblib`, `README.md` (status, run steps, structure), `docs/PROJECT_LOG.md`.
+- Key outputs (exact numbers, figure filenames):
+  - Exact grids (`config.yaml` → `tuning`):
+    - Logistic regression: `alpha` [0.1, 1.0, 10.0, 100.0] (= C 10, 1, 0.1, 0.01); `class_weight` [None, balanced] → 8 points.
+    - Random forest: `n_estimators` [200, 500]; `max_depth` [8, 16, None]; `min_samples_leaf` [1, 5, 20]; `class_weight` [None, balanced] → 36 points.
+    - XGBoost: `n_estimators` [400]; `learning_rate` [0.03, 0.1]; `max_depth` [3, 5]; `subsample` [0.8]; `scale_pos_weight` [1, balanced = 5.394461 = non-buyers / buyers in training] → 8 points.
+    - HistGradientBoosting: `max_iter` [400]; `learning_rate` [0.03, 0.1]; `max_depth` [3, 5]; `class_weight` [None, balanced] → 8 points.
+    - 60 points per feature set, 180 in total, each with 5 folds.
+  - Best grid point and CV PR-AUC (mean ± std) per set and model:
+    - A_all: logistic regression alpha 10, class_weight None, 0.6988 ± 0.0090; random forest class_weight None, max_depth 16, min_samples_leaf 5, n_estimators 500, 0.7461 ± 0.0081; XGBoost learning_rate 0.03, max_depth 3, scale_pos_weight 1, 0.7498 ± 0.0112; HistGradientBoosting class_weight None, learning_rate 0.03, max_depth 3, 0.7503 ± 0.0114.
+    - B_no_pagevalues: logistic regression alpha 10, None, 0.3532 ± 0.0171; random forest balanced, 16, 5, 500, 0.3994 ± 0.0233; XGBoost 0.03, 5, 1, 0.3968 ± 0.0302; HistGradientBoosting None, 0.03, 5, 0.3840 ± 0.0294.
+    - C_session_start: logistic regression alpha 10, balanced, 0.2798 ± 0.0121; random forest None, 8, 5, 200, 0.2851 ± 0.0187; XGBoost 0.03, 3, 5.394, 0.2762 ± 0.0098; HistGradientBoosting balanced, 0.03, 3, 0.2747 ± 0.0077.
+  - Search time (s): A 4.3 / 91.0 / 7.3 / 10.6; B 0.9 / 143.0 / 18.6 / 12.0; C 0.7 / 221.5 / 14.5 / 28.8 (logistic regression / random forest / XGBoost / HistGradientBoosting).
+  - Boosting choice on B: XGBoost 0.3968 vs HistGradientBoosting 0.3840 → **XGBoost kept**. The gap of 0.0128 is within one fold standard deviation.
+  - Validation scores (PR-AUC / ROC-AUC / recall in top 10% / precision in top 10%). Random PR-AUC 0.1562; highest possible recall in the top 10% is 0.6402.
+    - A_all: logistic regression 0.6278 / 0.8993 / 0.4371 / 0.6793; random forest 0.7242 / 0.9162 / 0.4965 / 0.7717; XGBoost 0.7221 / 0.9235 / 0.4685 / 0.7283.
+    - **B_no_pagevalues: logistic regression 0.3026 / 0.7352 / 0.2238 / 0.3478; random forest 0.3481 / 0.7641 / 0.2448 / 0.3804; XGBoost 0.3289 / 0.7527 / 0.2308 / 0.3587.**
+    - C_session_start: logistic regression 0.2389 / 0.6584 / 0.1818 / 0.2826; random forest 0.2486 / 0.6608 / 0.1958 / 0.3043; XGBoost 0.2448 / 0.6545 / 0.1888 / 0.2935.
+  - **Headline (main set B): random forest, validation PR-AUC 0.3481.** Acting on the top 10% of sessions, 38.04% of contacts are buyers (2.4 times the 15.62% base rate), and 24.48% of all buyers are reached.
+  - Random forest is the best model on validation for all three sets.
+  - Saved models (training-only fit, joblib compress=3): `models/A_all__random_forest.joblib` 7.70 MB, `models/B_no_pagevalues__random_forest.joblib` 9.18 MB, `models/C_session_start__random_forest.joblib` 0.81 MB. Tables: `stage3_cv_grid_all.csv` 17.0 KB (180 rows), `stage3_cv_best.csv` 1.8 KB, `stage3_validation_scores.csv` 1.0 KB.
+  - Figures: `reports/figures/10_cv_pr_auc_by_model.png` (best CV PR-AUC ± std per model and feature set), `reports/figures/11_validation_pr_curves_main_set.png` (validation precision–recall curves for set B).
+- Decisions made and alternatives rejected:
+  - Main set B fixed before testing (rejected: picking the set with the best test score, which would make the test score optimistic).
+  - SMOTE dropped from tuning (consistently worse and slower in Stage 2); `class_weight` / `scale_pos_weight` tuned instead of fixed.
+  - Logistic regression tuned via `alpha` instead of `C`, because scikit-learn 1.10 deprecates `C`. Same four strengths.
+  - Small grids on purpose (rejected: large or randomised searches, which take longer and overfit the CV more). Fixed values: XGBoost 400 trees, subsample 0.8, `tree_method="hist"`; HistGradientBoosting 400 iterations, no early stopping (rejected: early stopping, which carves out its own internal validation split).
+  - Boosting implementation chosen once, on B, and applied to all sets (rejected: choosing per set, which would make the sets harder to compare).
+  - Model comparison on the validation set, one score per selected model (rejected: comparing on CV scores alone, which are slightly optimistic after the search, or on the test set).
+  - Saved only the best model per set to keep the repository small (rejected: saving all 12 tuned models, which would add about 50 MB).
+  - Parallel folds via `GridSearchCV(n_jobs=-1)`, with single-threaded models inside (rejected: parallelism inside the models as well, which would oversubscribe the 8 cores).
+  - Limitation recorded in the notebook and README: A and B use end-of-session totals, while live scoring would see partial counts.
+  - Proposal for Stage 4 (not decided): keep the training-only model and choose the threshold on validation; no refit on training plus validation before the test.
+- Problems and how they were solved:
+  - `FutureWarning: 'C' was deprecated in version 1.10` stopped the first timing run, because FutureWarnings are treated as errors. Switched the grid to `alpha` = 1/C.
+  - `cv_table` showed `None` as NaN and depth 16 as 16.0. Fixed by keeping the parameters as objects and writing None as "None".
+  - My first version of `tests/test_evaluation.py` had a meaningless assertion ("either 1.0 or 0.0"). Replaced it with the correct expected value (0.0), because scikit-learn's precision–recall curve always ends with a point at precision 1, recall 0.
+  - During the parallel search, joblib's resource tracker printed `KeyError` tracebacks about temporary memmapping folders to the console. This is a known cleanup race on Windows that does not affect results. Checked that none of it (and no local path) was saved in the notebook.
+  - Results caveat: on B, validation PR-AUC is lower than CV PR-AUC (random forest 0.3481 vs 0.3994; logistic regression 0.3026 vs 0.3532; XGBoost 0.3289 vs 0.3968). Likely reasons: only 286 validation buyers (noisy), and slight optimism from picking the best grid point. Both boosting models chose learning rate 0.03, the lowest value tried, on every set, so better settings may lie outside the small grid. The boosting depth grid has only two values (3 and 5).
+  - Course topics still uncovered (proposals only): SVM and LDA as extra models, PCA as an optional dimensionality-reduction comparison.
+- Next step: Stage 4, evaluation on the held-out test set, used once: precision, recall, F1, ROC-AUC, PR-AUC, confusion matrix, calibration curve, lift and cumulative gain; cost-based threshold chosen on validation; sensitivity to cost, value and uplift.

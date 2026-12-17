@@ -2,7 +2,7 @@
 
 Predicting whether an online shopping session ends in a purchase, and turning the prediction into a targeting decision for a limited marketing budget.
 
-> Status: **in progress** (Stages 0 to 2 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
+> Status: **in progress** (Stages 0 to 3 of 7 done). MSc Data Mining assignment, HTW Berlin, Topic 07.
 
 ## Business question
 
@@ -57,6 +57,7 @@ Run the notebooks in order from VS Code (kernel: `.venv`), or from the command l
 ```powershell
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\01_data_understanding.ipynb
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\02_data_preparation.ipynb
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 notebooks\03_modelling.ipynb   # about 9 minutes
 pytest
 ```
 
@@ -71,6 +72,8 @@ src/                 reusable functions
 sql/                 DuckDB funnel queries
 reports/figures/     saved charts
 tests/               pytest tests
+models/              trained pipelines (small .joblib artifacts)
+reports/tables/      result tables (CSV)
 docs/PROJECT_LOG.md  stage-by-stage project log
 ```
 
