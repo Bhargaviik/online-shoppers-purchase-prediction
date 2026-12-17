@@ -11,6 +11,24 @@ def recall_at_top_k(y_true, scores, k_share: float) -> float:
     return float(y_true[top].sum() / y_true.sum())
 
 
+def precision_at_top_k(y_true, scores, k_share: float) -> float:
+    """Share of buyers among the top k_share of sessions by score."""
+    y_true = np.asarray(y_true)
+    k = int(np.ceil(k_share * len(y_true)))
+    top = np.argsort(-np.asarray(scores), kind="stable")[:k]
+    return float(y_true[top].mean())
+
+
+def ranking_report(y_true, scores, k_share: float) -> dict:
+    """PR-AUC, ROC-AUC, recall and precision in the top k_share."""
+    return {
+        "pr_auc": average_precision_score(y_true, scores),
+        "roc_auc": roc_auc_score(y_true, scores),
+        f"recall_top{int(k_share * 100)}pct": recall_at_top_k(y_true, scores, k_share),
+        f"precision_top{int(k_share * 100)}pct": precision_at_top_k(y_true, scores, k_share),
+    }
+
+
 def recall_at_precision(y_true, scores, precision_target: float) -> float:
     """Highest recall reachable at any threshold whose precision is >= precision_target (0 if none)."""
     precision, recall, _ = precision_recall_curve(y_true, scores)
