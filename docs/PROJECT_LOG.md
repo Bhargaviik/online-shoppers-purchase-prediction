@@ -85,3 +85,28 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - PowerShell 5.1 `Set-Content -Encoding utf8` added a byte-order mark to one SQL file. Removed it; all SQL files are plain UTF-8.
   - Chart checks after rendering: in the traffic-type chart the footnote overlapped the axis label and groups with 3 sessions sat at the top. Moved the footnote and sorted reliable groups first, small groups below. Value labels collided with the dashed overall-rate line, so labels now sit inside the bar ends and the line is drawn behind the bars.
 - Next step: Stage 2, data preparation. Drop exact duplicates before the split and log counts and conversion before and after; fix the "June" label; stratified 70/15/15 split with seed 42; scikit-learn Pipeline with ColumnTransformer (log1p and scaling for numeric, one-hot with training-set `min_frequency` for categorical); leakage review of every column with special attention to PageValues; compare class weights vs resampling inside cross-validation.
+
+### Repository setup between Stage 1 and Stage 2: Git identity and first push, 2026-12-17
+- What I did:
+  - Checked the git identity before the first push. All 11 commits had my university email address as author and committer. Decided to use my GitHub noreply address instead.
+  - Set `user.name` "Bhargavi Korde" and `user.email` `338112144+Bhargaviik@users.noreply.github.com` for this repository only (`git config` without `--global`). The global setting is unchanged.
+  - Made a local backup branch `backup/pre-rewrite` (old commit `ab34c87`), then rewrote author and committer on all 11 commits of `feature/purchase-prediction` with `git filter-branch --env-filter`. Removed the duplicate `refs/original` copy that filter-branch leaves behind; the backup branch is the undo point.
+  - Scanned everything that would be pushed (26 file versions in the branch history) for forbidden paths, large files, user paths, usernames, emails, tokens, keys and secrets.
+  - Added the remote `origin` = `https://github.com/Bhargaviik/online-shoppers-purchase-prediction.git` (HTTPS) and pushed `feature/purchase-prediction` with upstream tracking (`git push -u origin feature/purchase-prediction`). No force push.
+- Why: The repository is **public**, so anything pushed is visible to anyone and stays in the history. The noreply address keeps my personal email out of it.
+- Files created or changed: `docs/PROJECT_LOG.md` (this entry). Git metadata only: author and committer on 11 commits, repository-local config, remote `origin`.
+- Key outputs (exact numbers, figure filenames):
+  - After the rewrite, `git log --format="%an <%ae> | %cn <%ce>" | sort -u` shows only `Bhargavi Korde <338112144+Bhargaviik@users.noreply.github.com>` for author and committer.
+  - `git diff backup/pre-rewrite HEAD` is empty. The tree hash is the same (`b38a164`), and author dates, committer dates and messages (including the `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` lines, kept on purpose) are identical. The commit IDs changed (e.g. the Stage 1 log commit `ab34c87` → `d6a56bd`).
+  - Scan: 28 tracked files, no `data/raw/`, no `.venv`, no `.env` or secrets, no file over 1 MB (largest: the notebook, 626 KB), no user paths, usernames, tokens or keys. One harmless hit: the word "OneDrive" in this log (the move described in Stage 0, no path).
+  - Push result: `* [new branch] feature/purchase-prediction -> feature/purchase-prediction`. Remote and local at `d6a56bd`. No sign-in was needed.
+  - Remote: `https://github.com/Bhargaviik/online-shoppers-purchase-prediction` (public). Branch: `feature/purchase-prediction`.
+- Decisions made and alternatives rejected:
+  - Noreply address instead of the university address (rejected: keeping the university address public).
+  - Repository-local identity instead of changing the global git config (rejected: changing it for all my other projects).
+  - `filter-branch --env-filter` instead of `rebase --exec "commit --amend --reset-author"`, because the rebase approach would reset the author dates.
+  - `backup/pre-rewrite` stays local and is not pushed, because it still has the old email. It will be deleted only on my instruction.
+  - Kept the `Co-Authored-By: Claude` line on the commits, so the AI assistance is visible.
+  - Standing rule from now on: push after every stage, never force push, and no merge into main or pull request before Stage 7.
+- Problems and how they were solved: The university email in the commit metadata was found before the first push and replaced (above). No other problems.
+- Next step: Stage 2, data preparation.
