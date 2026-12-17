@@ -865,3 +865,89 @@ MSc Data Mining, HTW Berlin, Topic 07. Deadline: 29 January 2027 (own target: be
   - Figure 31: the silhouette label at k = 4 sat under the chosen-k ring. Labels moved above the points.
   - A markdown cell referenced the config value with a broken f-string placeholder in the builder. Replaced with the literal value and its config key before the first run.
 - Next step: Stage 7, wrap-up (deployment section, README for recruiters, GA4 section, tests, slide outline, Stage 7a Streamlit app). It starts only after "continue" and the open decisions.
+
+### Stage 7 (part 1): Wrap-up without the app, 2026-12-17
+- What I did, in the requested order:
+  1. **Tests** (`tests/test_artifacts.py`, 7 new tests; 36 in total, all pass):
+     - the real split is disjoint and stratified and matches the log: 125 duplicates dropped, 12,205 rows; 8,543 / 1,831 / 1,831 rows; 1,336 / 286 / 286 buyers; each part's buyer share within 0.001 of the overall share;
+     - `models/final_models.json` and every file it names exist and fit together: model and set in the file name, threshold and calibration equal to `stage4_frozen_decisions.json`, model input columns equal to the feature set;
+     - the saved calibrators never reverse the order of scores (checked on 2,001 scores from 0 to 1);
+     - the profit formula reproduces the Stage 4 test profits from the stored confusion matrices: B EUR 7,665, A EUR 10,350, C EUR 6,085, contact everybody EUR 5,145;
+     - the validation profit at the frozen threshold is EUR 7,675 with 62.53% contacted;
+     - the minimum-profit margin returns "contact nobody" when the profit is too small, and keeps the threshold when it is clear.
+
+     The two tests that need the raw CSV are skipped without it: checked by hiding the file, which gave 5 passed and 2 skipped in that file, then restoring it.
+  2. **`docs/DEPLOYMENT.md`:**
+     - what is deployed;
+     - nightly batch scoring after the session (because the features are end-of-session totals) into a retargeting audience or CRM list;
+     - the decision rule (threshold plus a minimum-profit margin set in advance);
+     - an A/B test with a holdout group, which measures the real uplift;
+     - monitoring and retraining;
+     - GDPR considerations (not legal advice);
+     - limits.
+
+     Summarised in the README.
+  3. **README section "What I would do with real GA4 data":**
+     - the BigQuery event export;
+     - features built only from events up to the scoring moment;
+     - cross-session user history and item-level data;
+     - consent mode;
+     - uplift modelling once A/B data exist.
+
+     The link to the Closet Deck project is a marked TODO, because the URL in the brief was still the placeholder.
+  4. **README rewritten for recruiters:**
+     - a top summary (problem, approach, key result with its 95% CI, app marked "coming next");
+     - hero figure 20, skills shown, results, deployment in short, how to run, honest limitations;
+     - dataset attribution and licence; code licence; an AI-assistance note.
+  5. **`docs/SLIDES.md`:** 15 slides in CRISP-DM order with on-slide bullets and plain-language speaker notes. Each slide points to an existing figure; slide 15 maps the 12 course topics to where they appear.
+  6. **`LICENSE`:** MIT, copyright 2026 Bhargavi Korde.
+  7. **GitHub Actions** (`.github/workflows/tests.yml`): pytest on every push and pull request (ubuntu-latest, Python 3.13, pinned `requirements.txt`, pip cache, 15-minute timeout, read-only permissions). Status badge in the README.
+  - Added `decide_with_margin` to `src/business.py` and a `deployment` section to `config.yaml`.
+- Why:
+  - Stage list, Stage 7 part 1: make the project usable and checkable by others (tests, CI), describe how it would be used responsibly (deployment, GDPR), and present it (README, slides).
+  - The minimum-profit margin is the pending item from Stage 5 and Stage 6.
+- Files created or changed:
+  - `tests/test_artifacts.py` (new).
+  - `src/business.py` (`decide_with_margin`).
+  - `config.yaml`, new `deployment` section: min_profit_eur 250, min_contacted_sessions 50 (illustrative ASSUMPTION, not used in any Stage 4 to 6 result).
+  - `docs/DEPLOYMENT.md`, `docs/SLIDES.md`, `LICENSE`, `.github/workflows/tests.yml` (all new).
+  - `README.md` (rewritten), `CLAUDE.md` (status), `docs/PROJECT_LOG.md`.
+  - No notebook, figure, table or model changed.
+- Key outputs (exact numbers, figure filenames):
+  - **pytest:** 36 passed locally (Windows ARM64, Python 3.13.13, with the raw CSV). Without the CSV: the 2 data tests are skipped.
+  - **GitHub Actions:** first run, id 50132733336, on commit `7c2085d`, branch `feature/purchase-prediction`, event push: **completed, success**, created 19:00:10Z, updated 19:01:08Z (58 s). Read from the public GitHub API, which does not show the job log without sign-in, so the passed/skipped counts on CI were not read; 34 passed and 2 skipped are expected.
+  - **Dataset licence**, checked on the UCI dataset page on 2026-12-17:
+    - licence: Creative Commons Attribution 4.0 International (CC BY 4.0);
+    - dataset citation: Sakar, C. & Kastro, Y. (2018), Online Shoppers Purchasing Intention Dataset, UCI Machine Learning Repository, DOI 10.24432/C5F88Q;
+    - paper listed separately: Sakar, C. O., Polat, S., Katircioglu, M. & Kastro, Y. (2019), Neural Computing and Applications.
+  - **README hero figure:** `reports/figures/20_profit_test_vs_alternatives_set_b.png`.
+  - **Slide figures:**
+
+    | Slide | Figure | Slide | Figure |
+    |---|---|---|---|
+    | 1 | 20 | 9 | 16 |
+    | 2 | 01 | 10 | 19 (backup 17) |
+    | 3 | 02 | 11 | 24 |
+    | 4 | 04 | 12 | 25 (backup 29, 28) |
+    | 5 | 03 | 13 | 34 (backup 32) |
+    | 6 | 09 | 14 | 21 |
+    | 7 | 13 | 15 | 12 |
+    | 8 | 15 | | |
+
+  - **Rough A/B sample size in DEPLOYMENT.md (illustrative):** about 3,100 sessions per arm (computed 3,085) to detect a 3-percentage-point uplift on a base of about 23%, with 95% confidence and 80% power.
+- Decisions made and alternatives rejected:
+  - **Profit regression test from the stored confusion matrices** (`stage4_test_metrics.csv`), not by re-scoring the test set. Re-scoring would touch the test set again. Rejected for that reason; the validation profit is re-scored instead (EUR 7,675).
+  - **Margin rule returns "contact nobody" as `threshold = None`** with a reason text. Rejected: encoding "nobody" as threshold 1.0, which is ambiguous.
+  - **Margin values in the config are illustrative** (EUR 250 = the cost of 50 contacts; 50 sessions). They were not tuned. Rejected: checking how the margin would have changed the 100 sensitivity scenarios on test, which would choose a rule by test results.
+  - **Deployment as a nightly batch after the session.** Rejected: live in-session scoring, because the features are end-of-session totals. Set A (PageValues) is not deployable; set C is possible at landing but weak (test PR-AUC 0.286).
+  - **Hero figure 20** (profit against simple alternatives with intervals), because it shows the business result and the placeholder caveat in one picture. Rejected: the gain chart (19), which needs more explanation.
+  - **README badge points to `main`.** It shows a status only after the Stage 7 pull request is merged and CI runs on `main`; on this branch it reads "no status". Rejected: pointing the badge to the feature branch, which would be wrong after the merge.
+  - **Closet Deck:** neutral "Related project" line with a TODO, because I do not know the project's content. Rejected: describing it.
+  - **Recommend downloading the data from UCI**, not Kaggle, because the licence was verified only on the UCI page.
+  - **CI with pip install of the pinned `requirements.txt`** on ubuntu-latest (x86_64). No ARM64-specific tests exist, so nothing needed an ARM64 skip. Rejected: a matrix over operating systems (time box).
+- Problems and how they were solved:
+  - The GitHub CLI (`gh`) is not installed in this shell. The CI result was read from the public GitHub REST API instead (no credentials sent). `gh` will be needed for the pull request at the end of Stage 7; to check before then.
+  - The README first described what the Closet Deck project contains. Removed, because I do not know it.
+  - The paper's author initials were aligned to the UCI page ("Polat, S.").
+  - The Closet Deck URL is still missing (placeholder in the brief); marked as TODO in the README.
+- Next step: Stage 7a, the Streamlit app with its own requirements file, after "continue" and the open decisions (local testing on ARM64, data in the app, model loading, deployment branch, `gh` for the pull request). Then the pull request into `main` for review.
